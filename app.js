@@ -1131,6 +1131,22 @@
         if (e.target === backdrop) backdrop.classList.add("hidden");
       });
     });
+
+    // Jalan pintas tersembunyi khusus Pemilik Warung: ketuk tulisan Sub-Judul ("POJOK BIRU") 5x cepat
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+    const subLogoEl = document.getElementById("brandSub");
+    if (subLogoEl) {
+      subLogoEl.addEventListener("click", () => {
+        secretTapCount++;
+        clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+        if (secretTapCount >= 5) {
+          secretTapCount = 0;
+          window.location.href = "admin.html";
+        }
+      });
+    }
   }
 
   initHeaderAndTable();

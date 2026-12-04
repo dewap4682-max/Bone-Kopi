@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kelola Menu & Edit Harga - Admin Warung</title>
+  <title>Login Admin - Kelola Menu & Harga</title>
   <style>
     :root {
-      --navy-dark: #0b2347;
+      --navy-dark: #091e3e;
       --navy: #123366;
       --navy-mid: #1e4d8c;
       --blue-soft: #e6eef8;
       --blue-line: #9bb5d6;
-      --cream: #f6f2e7;
+      --cream: #f4efe3;
       --green: #16a34a;
       --green-soft: #dcfce7;
       --red: #dc2626;
       --red-soft: #fee2e2;
-      --amber-soft: #fef9c3;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,7 +23,122 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--cream);
       color: #102542;
+      min-height: 100vh;
+    }
+
+    /* ========================================================================
+     * LAYAR KUNCI PIN ADMIN (MEMBLOKIR AKSES PELANGGAN UMUM)
+     * ======================================================================== */
+    .lock-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(30, 77, 140, 0.12) 0%, transparent 50%),
+        var(--cream);
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 390px;
+      background: #fffdf9;
+      border: 2.5px solid var(--navy);
+      border-radius: 22px;
+      padding: 28px 22px 24px;
+      text-align: center;
+      box-shadow:
+        0 18px 42px rgba(11, 35, 71, 0.18),
+        inset 0 0 0 3px #fffdf9,
+        inset 0 0 0 4px var(--blue-line);
+    }
+    .lock-icon-orb {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #dce9fa 100%);
+      border: 2px solid var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      box-shadow: 0 6px 16px rgba(18, 51, 102, 0.14);
+    }
+    .lock-card h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--navy);
+    }
+    .lock-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: #536884;
+      line-height: 1.45;
+    }
+    .pin-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--blue-line);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-align: center;
+      color: var(--navy);
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .pin-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 4px rgba(18, 51, 102, 0.12);
+    }
+    .lock-err {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid #fca5a5;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .unlock-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .unlock-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .back-menu-link {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy-mid);
+      text-decoration: none;
+    }
+
+    /* ========================================================================
+     * HALAMAN ADMIN (HANYA TAMPIL SETELAH PIN TERVERIFIKASI)
+     * ======================================================================== */
+    .admin-shell {
+      display: none;
       padding: 16px 14px 110px;
+    }
+    .admin-shell.unlocked {
+      display: block;
     }
     .container {
       max-width: 780px;
@@ -43,34 +157,32 @@
       margin-bottom: 14px;
       box-shadow: 0 6px 20px rgba(18, 51, 102, 0.16);
     }
-    .top-header h1 {
-      margin: 0;
-      font-size: 19px;
-    }
-    .top-header p {
-      margin: 3px 0 0;
-      font-size: 12.5px;
-      opacity: 0.86;
-    }
-    .nav-links {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .top-header h1 { margin: 0; font-size: 19px; }
+    .top-header p { margin: 3px 0 0; font-size: 12.5px; opacity: 0.86; }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
     .nav-btn {
       background: #ffffff;
       color: var(--navy);
       text-decoration: none;
+      border: none;
       font-weight: 800;
-      font-size: 13px;
-      padding: 8px 13px;
+      font-size: 12.5px;
+      padding: 8px 12px;
       border-radius: 10px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
+    .nav-btn.pin-shortcut {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .nav-btn.logout {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
 
-    /* Tab Navigasi Admin */
     .admin-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -93,7 +205,6 @@
       color: #ffffff;
     }
 
-    /* Toolbar Aksi Cepat */
     .quick-bar {
       background: #ffffff;
       border: 1.5px solid var(--blue-line);
@@ -122,7 +233,6 @@
     .btn-green { background: var(--green); color: #ffffff; }
     .btn-danger-outline { background: #ffffff; color: var(--red); border: 1px solid #fca5a5; }
 
-    /* Kartu Kategori di Admin */
     .cat-card {
       background: #ffffff;
       border: 2px solid var(--blue-line);
@@ -152,7 +262,7 @@
       margin-bottom: 3px;
       text-transform: uppercase;
     }
-    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+    input[type="text"], input[type="number"], input[type="url"], input[type="password"], select, textarea {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
@@ -162,12 +272,7 @@
       color: #102542;
       background: #ffffff;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--navy);
-    }
 
-    /* Baris Item Menu Mudah Edit */
     .item-edit-row {
       border: 1.5px solid #dbe6f5;
       border-radius: 12px;
@@ -186,15 +291,9 @@
       align-items: center;
     }
     @media (max-width: 640px) {
-      .item-grid {
-        grid-template-columns: 1fr;
-      }
+      .item-grid { grid-template-columns: 1fr; }
     }
-    .price-control {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .price-control { display: flex; align-items: center; gap: 4px; }
     .price-step-btn {
       background: var(--blue-soft);
       color: var(--navy);
@@ -205,10 +304,6 @@
       font-size: 12px;
       cursor: pointer;
       white-space: nowrap;
-    }
-    .price-step-btn:active {
-      background: var(--navy);
-      color: #ffffff;
     }
     .item-actions {
       display: flex;
@@ -225,33 +320,17 @@
       font-size: 12px;
       cursor: pointer;
     }
-    .stock-toggle.ada {
-      background: var(--green-soft);
-      color: #15803d;
-      border: 1px solid #86efac;
-    }
-    .stock-toggle.habis {
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid #fca5a5;
-    }
+    .stock-toggle.ada { background: var(--green-soft); color: #15803d; border: 1px solid #86efac; }
+    .stock-toggle.habis { background: var(--red-soft); color: var(--red); border: 1px solid #fca5a5; }
 
-    /* Panel Opsi Lipat per Item */
     .item-extra-drawer {
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px dashed var(--blue-line);
       display: none;
     }
-    .item-extra-drawer.open {
-      display: block;
-    }
-    .preset-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 5px 0 10px;
-    }
+    .item-extra-drawer.open { display: block; }
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 5px 0 10px; }
     .preset-chip {
       font-size: 11.5px;
       font-weight: 700;
@@ -263,7 +342,6 @@
       cursor: pointer;
     }
 
-    /* Kartu Pengaturan Warung */
     .settings-card {
       background: #ffffff;
       border: 2px solid var(--blue-line);
@@ -279,8 +357,15 @@
     @media (max-width: 600px) {
       .settings-grid { grid-template-columns: 1fr; }
     }
+    .pin-status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: none;
+    }
 
-    /* Sticky Save Bar di Bawah */
     .save-bar {
       position: fixed;
       bottom: 12px;
@@ -292,13 +377,16 @@
       color: #ffffff;
       border-radius: 16px;
       padding: 12px 16px;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
       box-shadow: 0 12px 30px rgba(11, 35, 71, 0.3);
       z-index: 100;
+    }
+    .save-bar.unlocked {
+      display: flex;
     }
     .toast-msg {
       position: fixed;
@@ -320,107 +408,166 @@
 <body>
   <div class="toast-msg" id="toastMsg">✅ Perubahan berhasil disimpan!</div>
 
-  <div class="container">
-    <header class="top-header">
-      <div>
-        <h1>⚙️ Kelola Menu & Edit Harga</h1>
-        <p>Tambah menu, ubah harga, atau tandai stok habis tanpa perlu menyentuh kode.</p>
-      </div>
-      <div class="nav-links">
-        <a href="index.html" class="nav-btn">👁️ Lihat Menu Pelanggan</a>
-        <a href="qr-meja.html" class="nav-btn">🖨️ Cetak QR Meja</a>
-      </div>
-    </header>
+  <!-- ======================================================================
+       LAYAR GEMBOK PIN KHUSUS ADMIN (PELANGGAN TIDAK BISA MASUK)
+       ====================================================================== -->
+  <div class="lock-screen" id="adminLockScreen">
+    <form class="lock-card" id="pinLoginForm">
+      <div class="lock-icon-orb">🔒</div>
+      <h2>Area Khusus Admin</h2>
+      <p>Halaman pengelolaan menu & harga dilindungi PIN. Hanya pemilik/kasir warung yang dapat masuk.</p>
 
-    <!-- Pilihan Tab -->
-    <div class="admin-tabs">
-      <button type="button" class="tab-btn active" id="tabMenuBtn">📋 Daftar Menu & Harga</button>
-      <button type="button" class="tab-btn" id="tabInfoBtn">🏪 Info Warung, WA & Google Sheet</button>
-    </div>
+      <div class="lock-err" id="lockErrorMsg">❌ PIN Admin salah! Akses ditolak.</div>
 
-    <!-- PANEL 1: KELOLA DAFTAR MENU & HARGA -->
-    <section id="panelMenu">
-      <div class="quick-bar">
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-navy" id="addCategoryBtn">➕ Tambah Kategori Baru</button>
-          <button type="button" class="btn btn-soft" id="addSampleWarungBtn">⚡ + Paket Contoh Makanan/Gorengan</button>
+      <input
+        type="password"
+        id="loginPinInput"
+        class="pin-input"
+        inputmode="numeric"
+        placeholder="••••"
+        maxlength="16"
+        autocomplete="current-password"
+        required
+      />
+
+      <button type="submit" class="unlock-btn" id="unlockSubmitBtn">
+        🔓 Masuk Halaman Admin
+      </button>
+
+      <a href="index.html" class="back-menu-link">← Kembali ke Menu Pelanggan</a>
+    </form>
+  </div>
+
+  <!-- ======================================================================
+       AREA ADMIN (TERSEMBUNYI RAPAT SEBELUM PIN BENAR)
+       ====================================================================== -->
+  <div class="admin-shell" id="adminShell">
+    <div class="container">
+      <header class="top-header">
+        <div>
+          <h1>⚙️ Kelola Menu & Edit Harga</h1>
+          <p>Tambah menu, ubah harga, atau ganti PIN Admin langsung dari sini.</p>
         </div>
-        <button type="button" class="btn btn-danger-outline" id="resetDefaultBtn" title="Kembalikan ke menu bawaan">
-          🔄 Reset Bawaan
-        </button>
-      </div>
-
-      <div id="categoriesEditorWrap"></div>
-    </section>
-
-    <!-- PANEL 2: PENGATURAN WARUNG & GOOGLE SHEET -->
-    <section id="panelInfo" style="display:none;">
-      <div class="settings-card">
-        <h3 style="margin:0 0 12px; color:var(--navy);">Identitas Warung & Kasir WhatsApp</h3>
-        <div class="settings-grid">
-          <div>
-            <label class="field-lbl">Nama Utama Warung</label>
-            <input type="text" id="cfgNamaUtama" placeholder="Contoh: BONE KOPI / WARUNG BU SARI" />
-          </div>
-          <div>
-            <label class="field-lbl">Sub-Judul / Cabang</label>
-            <input type="text" id="cfgSubJudul" placeholder="Contoh: POJOK BIRU" />
-          </div>
-          <div>
-            <label class="field-lbl">Slogan Warung</label>
-            <input type="text" id="cfgSlogan" placeholder="Semua Akan Kembali Ke Kopi Tubruk" />
-          </div>
-          <div>
-            <label class="field-lbl">Nomor WhatsApp Kasir (Awalan 62)</label>
-            <input type="text" id="cfgWaKasir" placeholder="6281234567890" />
-          </div>
-          <div>
-            <label class="field-lbl">Jumlah Meja</label>
-            <input type="number" id="cfgJumlahMeja" min="1" max="100" value="12" />
-          </div>
-          <div>
-            <label class="field-lbl">Awalan Nomor Nota (Opsional)</label>
-            <input type="text" id="cfgAwalanNota" placeholder="Kosongkan untuk #001, atau isi BK-" />
-          </div>
-          <div style="grid-column: 1 / -1;">
-            <label class="field-lbl">Pesan Instruksi Pembayaran di Kasir</label>
-            <input type="text" id="cfgPesanKasir" />
-          </div>
+        <div class="nav-links">
+          <a href="index.html" class="nav-btn">👁️ Menu Pelanggan</a>
+          <a href="qr-meja.html" class="nav-btn">🖨️ Cetak QR Meja</a>
+          <button type="button" class="nav-btn pin-shortcut" id="jumpChangePinBtn">🔑 Ganti PIN</button>
+          <button type="button" class="nav-btn logout" id="lockLogoutBtn">🔒 Kunci Admin</button>
         </div>
+      </header>
+
+      <div class="admin-tabs">
+        <button type="button" class="tab-btn active" id="tabMenuBtn">📋 Daftar Menu & Harga</button>
+        <button type="button" class="tab-btn" id="tabInfoBtn">🏪 Info Warung, WA & Ganti PIN</button>
       </div>
 
-      <div class="settings-card" style="border-color: var(--navy);">
-        <h3 style="margin:0 0 6px; color:var(--navy);">☁️ Sinkronisasi Otomatis ke Semua HP Pelanggan (Google Sheet)</h3>
-        <p style="font-size:13px; color:#536884; margin:0 0 12px;">
-          Jika URL Google Apps Script diisi, setiap kali Anda klik <strong>Simpan Perubahan</strong> di bawah, daftar menu & harga baru langsung tersimpan ke Google Sheet dan <strong>otomatis tampil di semua HP pelanggan</strong> tanpa perlu edit GitHub lagi!
-        </p>
-        <div class="settings-grid">
-          <div style="grid-column: 1 / -1;">
-            <label class="field-lbl">URL Aplikasi Web Google Apps Script (/exec)</label>
-            <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+      <!-- PANEL 1: KELOLA DAFTAR MENU & HARGA -->
+      <section id="panelMenu">
+        <div class="quick-bar">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-navy" id="addCategoryBtn">➕ Tambah Kategori Baru</button>
+            <button type="button" class="btn btn-soft" id="addSampleWarungBtn">⚡ + Paket Contoh Makanan/Gorengan</button>
           </div>
-          <div>
-            <label class="field-lbl">PIN Admin (Sesuai PIN_ADMIN di Code.gs, bawaan: 1234)</label>
-            <input type="text" id="cfgAdminPin" value="1234" placeholder="1234" />
-          </div>
-          <div style="display:flex; align-items:end;">
-            <button type="button" class="btn btn-soft" id="pullFromCloudBtn" style="width:100%; justify-content:center;">
-              ☁️ Ambil Data Menu dari Google Sheet
+          <button type="button" class="btn btn-danger-outline" id="resetDefaultBtn">
+            🔄 Muat Ulang dari Server
+          </button>
+        </div>
+
+        <div id="categoriesEditorWrap"></div>
+      </section>
+
+      <!-- PANEL 2: GANTI PIN ADMIN, INFO WARUNG & GOOGLE SHEET -->
+      <section id="panelInfo" style="display:none;">
+        <!-- KOTAK GANTI PIN LANGSUNG DARI WEB (SINKRON OTOMATIS KE SERVER) -->
+        <div class="settings-card" id="pinCardSection" style="border-color: var(--navy); background: #f8fbff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <h3 style="margin:0; color:var(--navy);">🔑 Ganti PIN Admin (Langsung Sinkron & Save)</h3>
+            <button type="button" class="btn btn-soft" id="toggleShowPinBtn" style="padding:5px 10px; font-size:11.5px;">
+              👁️ Tampilkan Angka PIN
             </button>
           </div>
+          <p style="font-size:13px; color:#536884; margin:0 0 12px;">
+            Ubah PIN rahasia Anda langsung dari sini tanpa perlu membuka <code>Code.gs</code> lagi. PIN baru langsung tersimpan aman di server Google Anda (tidak terlihat di GitHub).
+          </p>
+
+          <div class="settings-grid">
+            <div>
+              <label class="field-lbl">PIN Admin Baru (Min. 4 Angka/Huruf)</label>
+              <input type="password" id="cfgNewPin" placeholder="Ketik PIN baru (misal: 889922)" maxlength="20" />
+            </div>
+            <div>
+              <label class="field-lbl">Ulangi PIN Admin Baru</label>
+              <input type="password" id="cfgNewPinConfirm" placeholder="Ketik ulang PIN baru" maxlength="20" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="button" class="btn btn-navy" id="savePinDirectBtn" style="width:100%; justify-content:center; padding:11px 16px; font-size:14px;">
+                🔐 Simpan & Sinkronkan PIN Baru Sekarang
+              </button>
+              <div class="pin-status-box" id="pinChangeStatusBox"></div>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+
+        <div class="settings-card">
+          <h3 style="margin:0 0 12px; color:var(--navy);">Identitas Warung & Kasir WhatsApp</h3>
+          <div class="settings-grid">
+            <div>
+              <label class="field-lbl">Nama Utama Warung</label>
+              <input type="text" id="cfgNamaUtama" />
+            </div>
+            <div>
+              <label class="field-lbl">Sub-Judul / Cabang</label>
+              <input type="text" id="cfgSubJudul" />
+            </div>
+            <div>
+              <label class="field-lbl">Slogan Warung</label>
+              <input type="text" id="cfgSlogan" />
+            </div>
+            <div>
+              <label class="field-lbl">Nomor WhatsApp Kasir (Awalan 62)</label>
+              <input type="text" id="cfgWaKasir" placeholder="628..." />
+            </div>
+            <div>
+              <label class="field-lbl">Jumlah Meja</label>
+              <input type="number" id="cfgJumlahMeja" min="1" max="100" value="12" />
+            </div>
+            <div>
+              <label class="field-lbl">Awalan Nomor Nota (Opsional)</label>
+              <input type="text" id="cfgAwalanNota" placeholder="Kosongkan untuk #001" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="field-lbl">Pesan Instruksi Pembayaran di Kasir</label>
+              <input type="text" id="cfgPesanKasir" />
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3 style="margin:0 0 8px; color:var(--navy);">☁️ Koneksi Server Google Sheet</h3>
+          <div class="settings-grid">
+            <div style="grid-column: 1 / -1;">
+              <label class="field-lbl">URL Aplikasi Web Google Apps Script (/exec)</label>
+              <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="button" class="btn btn-soft" id="pullFromCloudBtn" style="width:100%; justify-content:center;">
+                ☁️ Segarkan Data Menu dari Google Sheet
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Bar Simpan Melayang -->
-  <div class="save-bar">
+  <div class="save-bar" id="adminSaveBar">
     <div style="font-size:12.5px;">
       <strong id="saveStatusTitle">Siap Disimpan</strong>
-      <div style="opacity:0.8; font-size:11.5px;" id="saveStatusSub">Klik Simpan setelah mengubah menu atau harga</div>
+      <div style="opacity:0.8; font-size:11.5px;" id="saveStatusSub">Klik Simpan setelah mengubah menu, harga, atau PIN</div>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-soft" id="downloadConfigBtn" title="Unduh file menu-config.js siap upload ke GitHub">
+      <button type="button" class="btn btn-soft" id="downloadConfigBtn">
         📥 Unduh File GitHub
       </button>
       <button type="button" class="btn btn-green" id="saveAllBtn" style="padding:10px 18px; font-size:14px;">
@@ -433,7 +580,7 @@
   <script>
     (function () {
       const STORAGE_KEY = "warung_custom_config_v1";
-      const PIN_KEY = "warung_admin_pin";
+      const SESSION_PIN_KEY = "warung_verified_session_pin";
 
       const ICON_OPTIONS = [
         { val: "tubruk", label: "☕ Kopi Panas / Cangkir" },
@@ -444,7 +591,8 @@
         { val: "makanan", label: "🍽️ Makanan / Gorengan / Snack" }
       ];
 
-      // Muat konfigurasi aktif (prioritas: editan lokal terakhir -> menu-config.js bawaan)
+      let verifiedPin = sessionStorage.getItem(SESSION_PIN_KEY) || "";
+      let failedAttempts = 0;
       let workingCfg = loadInitialConfig();
       let openExtraKey = null;
 
@@ -455,15 +603,216 @@
           if (saved) {
             const parsed = JSON.parse(saved);
             if (parsed && Array.isArray(parsed.kategoriMenu)) {
-              // Pertahankan googleScriptUrl dari menu-config.js jika di localStorage kosong
-              if (!parsed.googleScriptUrl && base.googleScriptUrl) {
+              if (base.googleScriptUrl && (!parsed.googleScriptUrl || !parsed.googleScriptUrl.includes("/exec"))) {
                 parsed.googleScriptUrl = base.googleScriptUrl;
               }
-              return parsed;
+              return Object.assign(base, parsed);
             }
           }
         } catch (e) {}
         return base;
+      }
+
+      // ======================================================================
+      // VERIFIKASI PIN KE SERVER GOOGLE APPS SCRIPT
+      // ======================================================================
+      async function verifyPinAndUnlock(pinCandidate) {
+        const errEl = document.getElementById("lockErrorMsg");
+        const btn = document.getElementById("unlockSubmitBtn");
+        errEl.style.display = "none";
+
+        if (failedAttempts >= 5) {
+          errEl.textContent = "⏳ Terlalu banyak percobaan salah. Tunggu 30 detik.";
+          errEl.style.display = "block";
+          return;
+        }
+
+        const baseCfg = window.WARUNG_CONFIG || {};
+        const scriptUrl = (baseCfg.googleScriptUrl || workingCfg.googleScriptUrl || "").trim();
+
+        if (scriptUrl && scriptUrl.includes("script.google.com/macros/s/")) {
+          btn.disabled = true;
+          btn.textContent = "⏳ Memeriksa PIN ke Server...";
+          try {
+            const sep = scriptUrl.includes("?") ? "&" : "?";
+            const menuRes = await fetch(`${scriptUrl}${sep}action=getMenu&t=${Date.now()}`);
+            const menuData = await menuRes.json();
+
+            const cloudInfo = (menuData && menuData.infoWarung && Object.keys(menuData.infoWarung).length > 0)
+              ? menuData.infoWarung
+              : {
+                  namaUtama: baseCfg.namaUtama,
+                  subJudul: baseCfg.subJudul,
+                  slogan: baseCfg.slogan,
+                  waKasir: baseCfg.waKasir,
+                  awalanNota: baseCfg.awalanNota,
+                  jumlahMeja: baseCfg.jumlahMeja,
+                  pesanBayarKasir: baseCfg.pesanBayarKasir,
+                  metodeBayarInfo: baseCfg.metodeBayarInfo
+                };
+            const cloudMenu = (menuData && menuData.hasCustomMenu)
+              ? menuData.kategoriMenu
+              : baseCfg.kategoriMenu;
+
+            // Mendukung verifikasi kilat (verifyOnly) sekaligus kompatibel dengan Code.gs lama
+            const verifyRes = await fetch(scriptUrl, {
+              method: "POST",
+              redirect: "follow",
+              body: JSON.stringify({
+                action: "saveMenu",
+                verifyOnly: true,
+                pin: pinCandidate,
+                infoWarung: cloudInfo,
+                kategoriMenu: cloudMenu
+              })
+            });
+            const verifyData = await verifyRes.json();
+
+            if (verifyData && verifyData.ok) {
+              verifiedPin = pinCandidate;
+              sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+              Object.assign(workingCfg, cloudInfo);
+              workingCfg.googleScriptUrl = scriptUrl;
+              workingCfg.kategoriMenu = cloudMenu;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(workingCfg));
+              unlockAdminUI();
+            } else {
+              failedAttempts++;
+              if (failedAttempts >= 5) {
+                setTimeout(() => { failedAttempts = 0; }, 30000);
+              }
+              errEl.textContent = "❌ PIN Admin salah! Hanya pemilik warung yang dapat masuk.";
+              errEl.style.display = "block";
+            }
+          } catch (err) {
+            errEl.textContent = "⚠️ Gagal menghubungi server verifikasi. Periksa koneksi internet Anda.";
+            errEl.style.display = "block";
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "🔓 Masuk Halaman Admin";
+          }
+        } else {
+          verifiedPin = pinCandidate;
+          sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+          unlockAdminUI();
+        }
+      }
+
+      function unlockAdminUI() {
+        document.getElementById("adminLockScreen").style.display = "none";
+        document.getElementById("adminShell").classList.add("unlocked");
+        document.getElementById("adminSaveBar").classList.add("unlocked");
+        document.title = "Kelola Menu & Harga - Admin Warung";
+        fillInfoInputs();
+        renderCategories();
+      }
+
+      function lockAdminUI() {
+        verifiedPin = "";
+        sessionStorage.removeItem(SESSION_PIN_KEY);
+        document.getElementById("loginPinInput").value = "";
+        document.getElementById("cfgNewPin").value = "";
+        document.getElementById("cfgNewPinConfirm").value = "";
+        document.getElementById("adminShell").classList.remove("unlocked");
+        document.getElementById("adminSaveBar").classList.remove("unlocked");
+        document.getElementById("adminLockScreen").style.display = "flex";
+      }
+
+      // ======================================================================
+      // GANTI & SINKRONKAN PIN BARU LANGSUNG KE SERVER GOOGLE APPS SCRIPT
+      // ======================================================================
+      function showPinStatus(msg, isError) {
+        const box = document.getElementById("pinChangeStatusBox");
+        box.style.display = "block";
+        box.style.background = isError ? "#fee2e2" : "#dcfce7";
+        box.style.color = isError ? "#b91c1c" : "#15803d";
+        box.style.border = isError ? "1px solid #fca5a5" : "1px solid #86efac";
+        box.innerHTML = msg;
+      }
+
+      function validatePendingNewPin() {
+        const newPin = document.getElementById("cfgNewPin").value.trim();
+        const confirmPin = document.getElementById("cfgNewPinConfirm").value.trim();
+        if (!newPin && !confirmPin) return { hasNewPin: false, newPin: "" };
+
+        if (newPin.length < 4) {
+          showPinStatus("⚠️ PIN Admin baru minimal harus 4 angka/huruf.", true);
+          showToast("⚠️ PIN baru minimal 4 karakter!", true);
+          return { error: true };
+        }
+        if (newPin !== confirmPin) {
+          showPinStatus("⚠️ Ketikan ulang PIN baru tidak sama! Periksa kembali.", true);
+          showToast("⚠️ Konfirmasi PIN baru tidak cocok!", true);
+          return { error: true };
+        }
+        return { hasNewPin: true, newPin: newPin };
+      }
+
+      async function saveNewPinDirectly() {
+        const check = validatePendingNewPin();
+        if (check.error) return;
+        if (!check.hasNewPin) {
+          showPinStatus("⚠️ Ketik PIN baru dan ulangi PIN baru terlebih dahulu di kotak atas.", true);
+          return;
+        }
+
+        collectInfoInputs();
+        const scriptUrl = (workingCfg.googleScriptUrl || "").trim();
+        if (!scriptUrl) {
+          verifiedPin = check.newPin;
+          sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+          showPinStatus("✅ PIN sesi lokal diperbarui!", false);
+          return;
+        }
+
+        const btn = document.getElementById("savePinDirectBtn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Menyinkronkan PIN Baru ke Server...";
+
+        try {
+          const res = await fetch(scriptUrl, {
+            method: "POST",
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "saveMenu",
+              pin: verifiedPin,
+              newPin: check.newPin,
+              infoWarung: {
+                namaUtama: workingCfg.namaUtama,
+                subJudul: workingCfg.subJudul,
+                slogan: workingCfg.slogan,
+                waKasir: workingCfg.waKasir,
+                awalanNota: workingCfg.awalanNota,
+                jumlahMeja: workingCfg.jumlahMeja,
+                pesanBayarKasir: workingCfg.pesanBayarKasir,
+                metodeBayarInfo: workingCfg.metodeBayarInfo
+              },
+              kategoriMenu: workingCfg.kategoriMenu
+            })
+          });
+          const out = await res.json();
+
+          if (out && out.ok && out.pinUpdated === true) {
+            verifiedPin = check.newPin;
+            sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+            document.getElementById("cfgNewPin").value = "";
+            document.getElementById("cfgNewPinConfirm").value = "";
+            showPinStatus("✅ Berhasil! PIN Admin baru sudah aktif & tersinkron ke server. Mulai sekarang gunakan PIN baru Anda untuk masuk.", false);
+            showToast("✅ PIN Admin baru berhasil disinkronkan!");
+          } else if (out && out.ok && !out.pinUpdated) {
+            showPinStatus(
+              "⚠️ Server Google Apps Script Anda masih memakai versi lama. Silakan tempel file <b>Code.gs terbaru</b> 1 kali saja di Google Apps Script (Kelola deployment → Pensil → Versi baru) agar fitur Ganti PIN Langsung aktif selamanya!",
+              true
+            );
+          } else {
+            showPinStatus("❌ Gagal mengganti PIN: " + ((out && out.error) || "Akses ditolak"), true);
+          }
+        } catch (err) {
+          showPinStatus("⚠️ Gagal terhubung ke server Google Apps Script. Periksa internet Anda.", true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "🔐 Simpan & Sinkronkan PIN Baru Sekarang";
+        }
       }
 
       function showToast(msg, isError) {
@@ -480,7 +829,6 @@
         document.getElementById("saveStatusSub").textContent = "Klik tombol hijau 'Simpan Perubahan' di kanan";
       }
 
-      // Render Daftar Kategori & Item
       function renderCategories() {
         const wrap = document.getElementById("categoriesEditorWrap");
         if (!workingCfg.kategoriMenu || workingCfg.kategoriMenu.length === 0) {
@@ -502,22 +850,22 @@
               <div class="cat-card">
                 <div class="cat-card-header">
                   <div>
-                    <label class="field-lbl">Nama Kategori</label>
-                    <input type="text" value="${esc(kat.nama)}" data-kat-name="${kIdx}" placeholder="Contoh: KOPI TUBRUK / MAKANAN" style="font-weight:800;" />
+                    <label class="field-lbl">Nama Kategori (Gelembung Utama)</label>
+                    <input type="text" value="${esc(kat.nama)}" data-kat-name="${kIdx}" style="font-weight:800;" />
                   </div>
                   <div>
-                    <label class="field-lbl">Ikon Kategori</label>
+                    <label class="field-lbl">Ikon Gelembung</label>
                     <select data-kat-icon="${kIdx}">${iconSelect}</select>
                   </div>
                   <div style="display:flex; gap:6px;">
-                    <button type="button" class="btn btn-danger-outline" data-del-kat="${kIdx}" title="Hapus kategori ini">🗑️ Hapus Kategori</button>
+                    <button type="button" class="btn btn-danger-outline" data-del-kat="${kIdx}">🗑️ Hapus Kategori</button>
                   </div>
                 </div>
 
                 <div>${itemsHtml}</div>
 
                 <button type="button" class="btn btn-soft" data-add-item="${kIdx}" style="width:100%; justify-content:center; margin-top:6px;">
-                  + Tambah Menu Baru di "${esc(kat.nama)}"
+                  + Tambah Pilihan Varian di "${esc(kat.nama)}"
                 </button>
               </div>
             `;
@@ -541,12 +889,12 @@
           <div class="item-edit-row ${!isAvailable ? "is-habis" : ""}">
             <div class="item-grid">
               <div>
-                <label class="field-lbl">Nama Menu</label>
-                <input type="text" value="${esc(it.nama)}" data-item-nama="${rowKey}" placeholder="Contoh: Robusta / Tempe Mendoan" style="font-weight:700;" />
+                <label class="field-lbl">Nama Pilihan Menu</label>
+                <input type="text" value="${esc(it.nama)}" data-item-nama="${rowKey}" style="font-weight:700;" />
               </div>
 
               <div>
-                <label class="field-lbl">Harga Rupiah (Contoh: 8000)</label>
+                <label class="field-lbl">Harga Rupiah</label>
                 <div class="price-control">
                   <button type="button" class="price-step-btn" data-step-price="${rowKey}::-1000">-1Rb</button>
                   <input type="number" step="500" min="0" value="${Number(it.harga || 0)}" data-item-harga="${rowKey}" style="font-weight:800; text-align:center;" />
@@ -561,7 +909,7 @@
                 <button type="button" class="btn btn-soft" data-toggle-extra="${rowKey}" style="padding:7px 10px; font-size:12px;">
                   ⚙️ Opsi
                 </button>
-                <button type="button" class="btn btn-danger-outline" data-del-item="${rowKey}" style="padding:7px 9px; font-size:12px;" title="Hapus menu ini">
+                <button type="button" class="btn btn-danger-outline" data-del-item="${rowKey}" style="padding:7px 9px; font-size:12px;">
                   🗑️
                 </button>
               </div>
@@ -574,12 +922,12 @@
                   <input type="text" value="${esc(it.namaLengkap || `${kat.nama} ${it.nama}`)}" data-item-lengkap="${rowKey}" />
                 </div>
                 <div>
-                  <label class="field-lbl">Link Foto Menu (Opsional, kosongkan jika tidak pakai)</label>
-                  <input type="text" value="${esc(it.foto || "")}" data-item-foto="${rowKey}" placeholder="Contoh: https://... atau img/mendoan.jpg" />
+                  <label class="field-lbl">Link Foto Menu (Opsional)</label>
+                  <input type="text" value="${esc(it.foto || "")}" data-item-foto="${rowKey}" placeholder="Kosongkan jika pakai ikon bawaan" />
                 </div>
                 <div style="grid-column: 1 / -1;">
-                  <label class="field-lbl">Pilihan Selera Gula / Pedas (Pisahkan dengan koma)</label>
-                  <input type="text" value="${esc(gulaText)}" data-item-gula="${rowKey}" placeholder="Contoh: Gula Normal, Sedikit Gula, Tanpa Gula" />
+                  <label class="field-lbl">Pilihan Selera Gula / Pedas (Pisahkan koma)</label>
+                  <input type="text" value="${esc(gulaText)}" data-item-gula="${rowKey}" />
                   <div class="preset-chips">
                     <button type="button" class="preset-chip" data-preset-gula="${rowKey}::Gula Normal, Sedikit Gula, Tanpa Gula">+ Preset Gula Kopi</button>
                     <button type="button" class="preset-chip" data-preset-gula="${rowKey}::Tidak Pedas, Sedang, Pedas Mantap">+ Preset Level Pedas</button>
@@ -587,12 +935,12 @@
                   </div>
                 </div>
                 <div>
-                  <label class="field-lbl">Pilihan Suhu (Pisahkan koma, opsional)</label>
-                  <input type="text" value="${esc(suhuText)}" data-item-suhu="${rowKey}" placeholder="Contoh: Panas, Es" />
+                  <label class="field-lbl">Pilihan Suhu (Pisahkan koma)</label>
+                  <input type="text" value="${esc(suhuText)}" data-item-suhu="${rowKey}" placeholder="Panas, Es" />
                 </div>
                 <div>
-                  <label class="field-lbl">Tambahan Harga (Format Nama:Harga, pisahkan koma)</label>
-                  <input type="text" value="${esc(addonText)}" data-item-addon="${rowKey}" placeholder="Contoh: Murni:0, + Plus Susu:2000" />
+                  <label class="field-lbl">Tambahan Harga (Format Nama:Harga)</label>
+                  <input type="text" value="${esc(addonText)}" data-item-addon="${rowKey}" placeholder="Murni:0, + Plus Susu:2000" />
                 </div>
               </div>
             </div>
@@ -601,18 +949,15 @@
       }
 
       function bindCategoryEvents(wrap) {
-        // Edit nama & ikon kategori
         wrap.querySelectorAll("[data-kat-name]").forEach((inp) => {
           inp.addEventListener("input", () => {
-            const k = Number(inp.dataset.katName);
-            workingCfg.kategoriMenu[k].nama = inp.value;
+            workingCfg.kategoriMenu[Number(inp.dataset.katName)].nama = inp.value;
             markDirty();
           });
         });
         wrap.querySelectorAll("[data-kat-icon]").forEach((sel) => {
           sel.addEventListener("change", () => {
-            const k = Number(sel.dataset.katIcon);
-            workingCfg.kategoriMenu[k].ikon = sel.value;
+            workingCfg.kategoriMenu[Number(sel.dataset.katIcon)].ikon = sel.value;
             markDirty();
           });
         });
@@ -626,8 +971,6 @@
             }
           });
         });
-
-        // Tambah item baru di kategori
         wrap.querySelectorAll("[data-add-item]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const k = Number(btn.dataset.addItem);
@@ -644,19 +987,15 @@
             renderCategories();
           });
         });
-
-        // Edit nama & harga langsung
         wrap.querySelectorAll("[data-item-nama]").forEach((inp) => {
           inp.addEventListener("input", () => {
             const [k, i] = inp.dataset.itemNama.split("-").map(Number);
             const kat = workingCfg.kategoriMenu[k];
-            const item = kat.items[i];
-            item.nama = inp.value;
-            item.namaLengkap = `${kat.nama} ${inp.value}`.trim();
+            kat.items[i].nama = inp.value;
+            kat.items[i].namaLengkap = `${kat.nama} ${inp.value}`.trim();
             markDirty();
           });
         });
-
         wrap.querySelectorAll("[data-item-harga]").forEach((inp) => {
           inp.addEventListener("input", () => {
             const [k, i] = inp.dataset.itemHarga.split("-").map(Number);
@@ -664,8 +1003,6 @@
             markDirty();
           });
         });
-
-        // Tombol cepat -1Rb / +1Rb
         wrap.querySelectorAll("[data-step-price]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const [rk, deltaStr] = btn.dataset.stepPrice.split("::");
@@ -676,8 +1013,6 @@
             renderCategories();
           });
         });
-
-        // Saklar stok Ada / Habis
         wrap.querySelectorAll("[data-toggle-stok]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const [k, i] = btn.dataset.toggleStok.split("-").map(Number);
@@ -687,8 +1022,6 @@
             renderCategories();
           });
         });
-
-        // Buka / tutup panel opsi detail
         wrap.querySelectorAll("[data-toggle-extra]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const rk = btn.dataset.toggleExtra;
@@ -696,8 +1029,6 @@
             renderCategories();
           });
         });
-
-        // Hapus item
         wrap.querySelectorAll("[data-del-item]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const [k, i] = btn.dataset.delItem.split("-").map(Number);
@@ -709,8 +1040,6 @@
             }
           });
         });
-
-        // Field opsi lanjutan
         wrap.querySelectorAll("[data-item-lengkap]").forEach((inp) => {
           inp.addEventListener("input", () => {
             const [k, i] = inp.dataset.itemLengkap.split("-").map(Number);
@@ -728,10 +1057,7 @@
         wrap.querySelectorAll("[data-item-gula]").forEach((inp) => {
           inp.addEventListener("input", () => {
             const [k, i] = inp.dataset.itemGula.split("-").map(Number);
-            workingCfg.kategoriMenu[k].items[i].pilihanGula = inp.value
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
+            workingCfg.kategoriMenu[k].items[i].pilihanGula = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
             markDirty();
           });
         });
@@ -739,10 +1065,7 @@
           chip.addEventListener("click", () => {
             const [rk, preset] = chip.dataset.presetGula.split("::");
             const [k, i] = rk.split("-").map(Number);
-            workingCfg.kategoriMenu[k].items[i].pilihanGula = preset
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
+            workingCfg.kategoriMenu[k].items[i].pilihanGula = preset.split(",").map((s) => s.trim()).filter(Boolean);
             markDirty();
             renderCategories();
           });
@@ -750,10 +1073,7 @@
         wrap.querySelectorAll("[data-item-suhu]").forEach((inp) => {
           inp.addEventListener("input", () => {
             const [k, i] = inp.dataset.itemSuhu.split("-").map(Number);
-            workingCfg.kategoriMenu[k].items[i].pilihanSuhu = inp.value
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean);
+            workingCfg.kategoriMenu[k].items[i].pilihanSuhu = inp.value.split(",").map((s) => s.trim()).filter(Boolean);
             markDirty();
           });
         });
@@ -766,17 +1086,13 @@
               .filter(Boolean)
               .map((pair) => {
                 const parts = pair.split(":");
-                return {
-                  label: (parts[0] || "").trim(),
-                  tambahHarga: Number(parts[1] || 0)
-                };
+                return { label: (parts[0] || "").trim(), tambahHarga: Number(parts[1] || 0) };
               });
             markDirty();
           });
         });
       }
 
-      // Isi Form Info Warung
       function fillInfoInputs() {
         document.getElementById("cfgNamaUtama").value = workingCfg.namaUtama || "";
         document.getElementById("cfgSubJudul").value = workingCfg.subJudul || "";
@@ -786,7 +1102,6 @@
         document.getElementById("cfgAwalanNota").value = workingCfg.awalanNota || "";
         document.getElementById("cfgPesanKasir").value = workingCfg.pesanBayarKasir || "";
         document.getElementById("cfgScriptUrl").value = workingCfg.googleScriptUrl || "";
-        document.getElementById("cfgAdminPin").value = localStorage.getItem(PIN_KEY) || "1234";
       }
 
       function collectInfoInputs() {
@@ -798,11 +1113,17 @@
         workingCfg.awalanNota = document.getElementById("cfgAwalanNota").value.trim();
         workingCfg.pesanBayarKasir = document.getElementById("cfgPesanKasir").value.trim();
         workingCfg.googleScriptUrl = document.getElementById("cfgScriptUrl").value.trim();
-        localStorage.setItem(PIN_KEY, document.getElementById("cfgAdminPin").value.trim() || "1234");
       }
 
-      // Simpan Lokal + Sinkronisasi ke Google Sheet (jika URL diisi)
+      // Tombol Simpan Perubahan utama juga ikut menyinkronkan PIN Baru jika kotaknya diisi!
       async function saveAllChanges() {
+        if (!verifiedPin) {
+          lockAdminUI();
+          return;
+        }
+        const pinCheck = validatePendingNewPin();
+        if (pinCheck.error) return;
+
         collectInfoInputs();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(workingCfg));
 
@@ -811,60 +1132,70 @@
 
         if (scriptUrl) {
           saveBtn.disabled = true;
-          saveBtn.textContent = "⏳ Menyimpan ke Google Sheet...";
+          saveBtn.textContent = "⏳ Menyimpan ke Server...";
           try {
-            const pin = document.getElementById("cfgAdminPin").value.trim() || "1234";
+            const payload = {
+              action: "saveMenu",
+              pin: verifiedPin,
+              infoWarung: {
+                namaUtama: workingCfg.namaUtama,
+                subJudul: workingCfg.subJudul,
+                slogan: workingCfg.slogan,
+                waKasir: workingCfg.waKasir,
+                awalanNota: workingCfg.awalanNota,
+                jumlahMeja: workingCfg.jumlahMeja,
+                pesanBayarKasir: workingCfg.pesanBayarKasir,
+                metodeBayarInfo: workingCfg.metodeBayarInfo
+              },
+              kategoriMenu: workingCfg.kategoriMenu
+            };
+            if (pinCheck.hasNewPin) {
+              payload.newPin = pinCheck.newPin;
+            }
+
             const res = await fetch(scriptUrl, {
               method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: "saveMenu",
-                pin,
-                infoWarung: {
-                  namaUtama: workingCfg.namaUtama,
-                  subJudul: workingCfg.subJudul,
-                  slogan: workingCfg.slogan,
-                  waKasir: workingCfg.waKasir,
-                  awalanNota: workingCfg.awalanNota,
-                  jumlahMeja: workingCfg.jumlahMeja,
-                  pesanBayarKasir: workingCfg.pesanBayarKasir,
-                  metodeBayarInfo: workingCfg.metodeBayarInfo
-                },
-                kategoriMenu: workingCfg.kategoriMenu
-              })
+              redirect: "follow",
+              body: JSON.stringify(payload)
             });
             const out = await res.json();
             if (out && out.ok) {
-              showToast("✅ Tersimpan di HP ini & tersinkron ke Google Sheet!");
+              if (pinCheck.hasNewPin && out.pinUpdated === true) {
+                verifiedPin = pinCheck.newPin;
+                sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+                document.getElementById("cfgNewPin").value = "";
+                document.getElementById("cfgNewPinConfirm").value = "";
+                showPinStatus("✅ PIN Admin baru & perubahan menu berhasil disinkronkan ke server!", false);
+                showToast("✅ Menu, Harga & PIN Baru berhasil disimpan!");
+              } else {
+                showToast("✅ Tersimpan & tersinkron ke Google Sheet!");
+              }
               document.getElementById("saveStatusTitle").textContent = "✅ Tersimpan di Cloud (Google Sheet)";
               document.getElementById("saveStatusSub").textContent = "Semua HP pelanggan otomatis mendapat menu terbaru";
             } else {
-              showToast("⚠️ Gagal simpan ke Google Sheet: " + (out.error || "Cek URL/PIN"), true);
+              showToast("⚠️ Ditolak Server: " + (out.error || "PIN berubah"), true);
+              if (out && out.error && out.error.toLowerCase().includes("pin")) {
+                lockAdminUI();
+              }
             }
           } catch (err) {
-            showToast("⚠️ Tersimpan di browser ini, tapi gagal terhubung ke Google Sheet.", true);
+            showToast("⚠️ Gagal terhubung ke Google Sheet. Periksa koneksi internet.", true);
           } finally {
             saveBtn.disabled = false;
             saveBtn.textContent = "💾 Simpan Perubahan";
           }
         } else {
-          showToast("✅ Menu & Harga berhasil disimpan! Klik 'Lihat Menu Pelanggan' untuk cek hasilnya.");
-          document.getElementById("saveStatusTitle").textContent = "✅ Tersimpan!";
-          document.getElementById("saveStatusSub").textContent = "Isi URL Google Sheet di tab Info Warung agar sinkron ke semua HP";
+          showToast("✅ Perubahan berhasil disimpan di perangkat ini!");
         }
       }
 
-      // Tarik data menu dari Google Sheet ke Admin
       async function pullFromGoogleSheet() {
         collectInfoInputs();
         const url = (workingCfg.googleScriptUrl || "").trim();
-        if (!url) {
-          showToast("⚠️ Isi dulu URL Google Apps Script di kolom atas!", true);
-          return;
-        }
+        if (!url) return;
         try {
           const sep = url.includes("?") ? "&" : "?";
-          const res = await fetch(`${url}${sep}action=getMenu`);
+          const res = await fetch(`${url}${sep}action=getMenu&t=${Date.now()}`);
           const data = await res.json();
           if (data && data.ok && data.hasCustomMenu) {
             Object.assign(workingCfg, data.infoWarung || {});
@@ -873,20 +1204,17 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(workingCfg));
             fillInfoInputs();
             renderCategories();
-            showToast("✅ Berhasil menarik menu terbaru dari Google Sheet!");
-          } else {
-            showToast("ℹ️ Sheet DaftarMenu masih kosong. Klik 'Simpan Perubahan' dulu untuk mengirim menu awal.");
+            showToast("✅ Berhasil memuat menu terbaru dari Google Sheet!");
           }
         } catch (err) {
-          showToast("⚠️ Gagal membaca dari Google Sheet. Pastikan akses Web App diset 'Siapa saja'.", true);
+          showToast("⚠️ Gagal memuat dari Google Sheet.", true);
         }
       }
 
-      // Unduh file menu-config.js siap upload ke GitHub tanpa ngetik kode!
       function downloadMenuConfigFile() {
         collectInfoInputs();
         const content =
-          "/** File Pengaturan Otomatis dari Halaman Admin Warung */\n" +
+          "/** File Pengaturan Resmi - BONE KOPI (POJOK BIRU) */\n" +
           "window.WARUNG_CONFIG = " +
           JSON.stringify(workingCfg, null, 2) +
           ";\n";
@@ -896,7 +1224,7 @@
         a.download = "menu-config.js";
         a.click();
         URL.revokeObjectURL(a.href);
-        showToast("📥 File menu-config.js terunduh! Tinggal upload ke GitHub.");
+        showToast("📥 File menu-config.js berhasil diunduh!");
       }
 
       function esc(str) {
@@ -907,7 +1235,36 @@
           .replace(/"/g, "&quot;");
       }
 
-      // Event Tombol Utama
+      // Event Login Form & Logout
+      document.getElementById("pinLoginForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pinVal = document.getElementById("loginPinInput").value.trim();
+        if (pinVal) verifyPinAndUnlock(pinVal);
+      });
+      document.getElementById("lockLogoutBtn").addEventListener("click", lockAdminUI);
+
+      // Tombol Pintas "🔑 Ganti PIN" di Header Atas
+      document.getElementById("jumpChangePinBtn").addEventListener("click", () => {
+        document.getElementById("tabInfoBtn").click();
+        document.getElementById("pinCardSection").scrollIntoView({ behavior: "smooth" });
+        setTimeout(() => document.getElementById("cfgNewPin").focus(), 300);
+      });
+
+      // Tombol Lihat / Sembunyikan Angka PIN Baru
+      document.getElementById("toggleShowPinBtn").addEventListener("click", () => {
+        const p1 = document.getElementById("cfgNewPin");
+        const p2 = document.getElementById("cfgNewPinConfirm");
+        const isHidden = p1.type === "password";
+        p1.type = isHidden ? "text" : "password";
+        p2.type = isHidden ? "text" : "password";
+        document.getElementById("toggleShowPinBtn").textContent = isHidden
+          ? "🙈 Sembunyikan Angka PIN"
+          : "👁️ Tampilkan Angka PIN";
+      });
+
+      document.getElementById("savePinDirectBtn").addEventListener("click", saveNewPinDirectly);
+
+      // Event Tab & Editor
       document.getElementById("tabMenuBtn").addEventListener("click", () => {
         document.getElementById("tabMenuBtn").classList.add("active");
         document.getElementById("tabInfoBtn").classList.remove("active");
@@ -922,7 +1279,7 @@
       });
 
       document.getElementById("addCategoryBtn").addEventListener("click", () => {
-        const namaBaru = prompt("Masukkan Nama Kategori Baru (misal: GORENGAN, MAKANAN, MINUMAN SEGAR):", "CAMILAN & MAKANAN");
+        const namaBaru = prompt("Masukkan Nama Gelembung Kategori Baru:", "MINUMAN SEGAR");
         if (!namaBaru || !namaBaru.trim()) return;
         workingCfg.kategoriMenu.push({
           id: "kat-" + Date.now(),
@@ -941,7 +1298,6 @@
         });
         markDirty();
         renderCategories();
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
       });
 
       document.getElementById("addSampleWarungBtn").addEventListener("click", () => {
@@ -951,58 +1307,30 @@
           ikon: "makanan",
           keterangan: "Hidangan hangat teman ngopi",
           items: [
-            {
-              id: "mendoan-" + Date.now(),
-              nama: "Tempe Mendoan (Isi 3)",
-              namaLengkap: "Tempe Mendoan Hangat",
-              harga: 6000,
-              tersedia: true,
-              pilihanGula: ["Sambal Kecap", "Cabai Rawit", "Tanpa Sambal"]
-            },
-            {
-              id: "pisgor-" + Date.now(),
-              nama: "Pisang Goreng Keju",
-              namaLengkap: "Pisang Goreng Coklat Keju",
-              harga: 8000,
-              tersedia: true
-            },
-            {
-              id: "indomie-" + Date.now(),
-              nama: "Mie Goreng / Rebus Telur",
-              namaLengkap: "Mie Spesial + Telur",
-              harga: 12000,
-              tersedia: true,
-              opsiTambahan: [
-                { label: "Mie Goreng", tambahHarga: 0 },
-                { label: "Mie Kuah Rebus", tambahHarga: 0 }
-              ],
-              pilihanGula: ["Tidak Pedas", "Sedang", "Pedas Mantap"]
-            }
+            { id: "mendoan-" + Date.now(), nama: "Tempe Mendoan (Isi 3)", namaLengkap: "Tempe Mendoan Hangat", harga: 6000, tersedia: true, pilihanGula: ["Sambal Kecap", "Cabai Rawit", "Tanpa Sambal"] },
+            { id: "pisgor-" + Date.now(), nama: "Pisang Goreng Keju", namaLengkap: "Pisang Goreng Coklat Keju", harga: 8000, tersedia: true },
+            { id: "indomie-" + Date.now(), nama: "Mie Goreng / Rebus Telur", namaLengkap: "Mie Spesial + Telur", harga: 12000, tersedia: true, opsiTambahan: [{ label: "Mie Goreng", tambahHarga: 0 }, { label: "Mie Kuah Rebus", tambahHarga: 0 }], pilihanGula: ["Tidak Pedas", "Sedang", "Pedas Mantap"] }
           ]
         });
         markDirty();
         renderCategories();
-        showToast("⚡ Paket contoh menu Makanan & Gorengan ditambahkan! Silakan sesuaikan harganya.");
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
       });
 
-      document.getElementById("resetDefaultBtn").addEventListener("click", () => {
-        if (confirm("Kembalikan daftar menu ke menu awal Bone Kopi Pojok Biru?")) {
-          localStorage.removeItem(STORAGE_KEY);
-          workingCfg = JSON.parse(JSON.stringify(window.WARUNG_CONFIG || {}));
-          fillInfoInputs();
-          renderCategories();
-          showToast("🔄 Berhasil dikembalikan ke menu awal.");
-        }
+      document.getElementById("resetDefaultBtn").addEventListener("click", async () => {
+        localStorage.removeItem(STORAGE_KEY);
+        workingCfg = JSON.parse(JSON.stringify(window.WARUNG_CONFIG || {}));
+        await pullFromGoogleSheet();
+        fillInfoInputs();
+        renderCategories();
       });
 
       document.getElementById("saveAllBtn").addEventListener("click", saveAllChanges);
       document.getElementById("downloadConfigBtn").addEventListener("click", downloadMenuConfigFile);
       document.getElementById("pullFromCloudBtn").addEventListener("click", pullFromGoogleSheet);
 
-      // Inisialisasi tampilan
-      fillInfoInputs();
-      renderCategories();
+      if (verifiedPin) {
+        verifyPinAndUnlock(verifiedPin);
+      }
     })();
   </script>
 </body>
