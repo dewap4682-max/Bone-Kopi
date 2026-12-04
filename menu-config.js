@@ -1,12 +1,18 @@
-/** File Pengaturan Otomatis dari Halaman Admin Warung */
+/** File Pengaturan Resmi - BONE KOPI (POJOK BIRU) */
 window.WARUNG_CONFIG = {
   "namaUtama": "BONE KOPI",
   "subJudul": "POJOK BIRU",
   "slogan": "Semua Akan Kembali Ke Kopi Tubruk",
   "alamatSingkat": "Buka Setiap Hari • Nikmatnya Seduhan Klasik",
   "waKasir": "6288233491027",
-  "googleScriptUrl": "https://docs.google.com/spreadsheets/u/0/",
-  "awalanNota": "001",
+
+  // PENTING: Jangan isi dengan link docs.google.com/spreadsheets/...
+  // Isi HANYA dengan link berakhiran "/exec" dari menu Ekstensi > Apps Script > Terapkan!
+  "googleScriptUrl": "https://script.google.com/macros/s/AKfycby5C8pEgWTalMyQi1StFkFIZzcrzzsWRU9TV766TJIrEw0sW3ds4RICtx4H7dwCV_Wi/exec",
+
+  // Kosongkan "" agar nomor nota tampil #001, #002, #003 (jangan diisi "001" agar tidak jadi #001001)
+  "awalanNota": "",
+
   "pesanBayarKasir": "Pesanan baru akan dibuatkan setelah Anda menunjukkan nomor nota & membayar langsung di Kasir.",
   "metodeBayarInfo": "Menerima Tunai (Cash) & QRIS di Meja Kasir",
   "jumlahMeja": 12,
@@ -15,14 +21,14 @@ window.WARUNG_CONFIG = {
     {
       "id": "kopi-tubruk",
       "nama": "KOPI TUBRUK",
-      "ikon": "makanan",
+      "ikon": "tubruk",
       "keterangan": "Seduhan kopi tubruk klasik mantap beraroma khas",
       "items": [
         {
           "id": "tubruk-robusta",
           "nama": "Robusta",
           "namaLengkap": "Kopi Tubruk Robusta",
-          "harga": 7000,
+          "harga": 8000,
           "tersedia": true,
           "pilihanGula": [
             "Gula Normal",
@@ -203,13 +209,13 @@ window.WARUNG_CONFIG = {
       ]
     },
     {
-      "id": "kat-warung-1796397445219",
+      "id": "camilan-makanan",
       "nama": "CAMILAN & MAKANAN",
       "ikon": "makanan",
       "keterangan": "Hidangan hangat teman ngopi",
       "items": [
         {
-          "id": "mendoan-1796397445219",
+          "id": "mendoan",
           "nama": "Tempe Mendoan (Isi 3)",
           "namaLengkap": "Tempe Mendoan Hangat",
           "harga": 6000,
@@ -221,14 +227,14 @@ window.WARUNG_CONFIG = {
           ]
         },
         {
-          "id": "pisgor-1796397445219",
+          "id": "pisgor",
           "nama": "Pisang Goreng Keju",
           "namaLengkap": "Pisang Goreng Coklat Keju",
           "harga": 8000,
           "tersedia": true
         },
         {
-          "id": "indomie-1796397445219",
+          "id": "indomie",
           "nama": "Mie Goreng / Rebus Telur",
           "namaLengkap": "Mie Spesial + Telur",
           "harga": 12000,
@@ -250,11 +256,16 @@ window.WARUNG_CONFIG = {
           ]
         },
         {
-          "id": "menu-1796397462530",
-          "nama": "Nasi goreng ",
-          "namaLengkap": "CAMILAN & MAKANAN Nasi goreng",
+          "id": "nasi-goreng",
+          "nama": "Nasi Goreng",
+          "namaLengkap": "Nasi Goreng",
           "harga": 5000,
-          "tersedia": true
+          "tersedia": true,
+          "pilihanGula": [
+            "Tidak Pedas",
+            "Sedang",
+            "Pedas Mantap"
+          ]
         }
       ]
     }
