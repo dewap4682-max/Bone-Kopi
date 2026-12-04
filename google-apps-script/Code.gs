@@ -1,58 +1,58 @@
 /**
  * ============================================================================
- * GOOGLE APPS SCRIPT - ALL-IN-ONE:
- * 1. NOMOR NOTA URUT (#001, #002) & REKAP PESANAN OTOMATIS
- * 2. DATABASE MENU & HARGA (Bisa diedit lewat Halaman Admin Web ATAU langsung di Tabel Sheet!)
+ * KODE GOOGLE APPS SCRIPT RESMI - BONE KOPI (POJOK BIRU)
+ * Terhubung Otomatis ke Spreadsheet ID: 1mhcSj_XS42RoXyuwhtLaPO-i9OhL2LSdUciEug4_OCA
  * ============================================================================
- * Cara Pasang (Cukup 1 Kali, 100% Gratis):
- * 1. Buka https://sheets.new -> beri nama "Kasir & Menu Warung"
- * 2. Klik "Ekstensi" (Extensions) -> "Apps Script"
- * 3. Hapus kode lama, TEMPEL (Paste) seluruh isi file ini, klik Simpan (💾)
- * 4. Klik "Terapkan" (Deploy) -> "Deployment baru" -> pilih jenis "Aplikasi Web" (Web app):
- *    - Jalankan sebagai (Execute as): "Saya" (Me)
- *    - Siapa yang memiliki akses (Who has access): "Siapa saja" (Anyone) <-- WAJIB
- * 5. Salin "URL Aplikasi Web" (/exec) lalu tempel di Halaman Admin Web (admin.html)
- *    atau di menu-config.js!
+ * PENTING SAAT KLIK "TERAPKAN" (DEPLOY):
+ * 1. Pilih jenis: "Aplikasi Web" (Web app)
+ * 2. Jalankan sebagai: "Saya" (Me)
+ * 3. Siapa yang memiliki akses: PILIH "Siapa saja" (Anyone)
+ *    (JANGAN pilih "Hanya saya" dan JANGAN pilih "Siapa saja yang memiliki akun Google"!)
+ * 4. Salin URL yang berakhiran "/exec" (BUKAN link docs.google.com/spreadsheets/...)
  * ============================================================================
  */
 
-// PIN Admin untuk menyimpan perubahan menu & harga dari halaman admin.html
-// (Silakan ganti sesuai keinginan Anda, misal "8899")
+const SPREADSHEET_ID = "1mhcSj_XS42RoXyuwhtLaPO-i9OhL2LSdUciEug4_OCA";
 const PIN_ADMIN = "1234";
-
-// Pengaturan Nomor Nota Urut
-const RESET_NOMOR_SETIAP_HARI = true; // true = kembali ke #001 setiap ganti hari
-const ZONA_WAKTU = "Asia/Jakarta";    // WIB ("Asia/Makassar" untuk WITA)
+const RESET_NOMOR_SETIAP_HARI = true;
+const ZONA_WAKTU = "Asia/Jakarta";
 
 const SHEET_PESANAN = "Pesanan";
 const SHEET_MENU = "DaftarMenu";
 const SHEET_INFO = "InfoWarung";
 
-// ----------------------------------------------------------------------------
-// GET: Dipanggil otomatis oleh HP Pelanggan untuk mengambil Menu & Harga terbaru
-// ----------------------------------------------------------------------------
-function doGet(e) {
-  const action = e && e.parameter ? e.parameter.action : "";
-
-  if (action === "getMenu") {
-    const data = readMenuAndInfoFromSheet();
-    return jsonResponse({
-      ok: true,
-      hasCustomMenu: data.kategoriMenu.length > 0,
-      infoWarung: data.infoWarung,
-      kategoriMenu: data.kategoriMenu
-    });
-  }
-
-  return jsonResponse({
-    ok: true,
-    status: "Server Nota Urut & Menu Warung Aktif!"
-  });
+function getTargetSpreadsheet() {
+  try {
+    const active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) return active;
+  } catch (e) {}
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
 }
 
-// ----------------------------------------------------------------------------
-// POST: Menerima Pesanan Pelanggan (#001) ATAU Simpan Menu dari Halaman Admin
-// ----------------------------------------------------------------------------
+function doGet(e) {
+  try {
+    const action = e && e.parameter ? e.parameter.action : "";
+
+    if (action === "getMenu") {
+      const data = readMenuAndInfoFromSheet();
+      return jsonResponse({
+        ok: true,
+        hasCustomMenu: data.kategoriMenu.length > 0,
+        infoWarung: data.infoWarung,
+        kategoriMenu: data.kategoriMenu
+      });
+    }
+
+    return jsonResponse({
+      ok: true,
+      status: "Server Nota Urut & Menu Bone Kopi Aktif!",
+      spreadsheetId: getTargetSpreadsheet().getId()
+    });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err) });
+  }
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -64,13 +64,12 @@ function doPost(e) {
 
     if (action === "saveMenu") {
       if (String(data.pin || "") !== String(PIN_ADMIN)) {
-        return jsonResponse({ ok: false, error: "PIN Admin salah! Cek PIN_ADMIN di Code.gs (default: 1234)." });
+        return jsonResponse({ ok: false, error: "PIN Admin salah! Default: 1234" });
       }
       saveMenuAndInfoToSheet(data.infoWarung || {}, data.kategoriMenu || []);
       return jsonResponse({ ok: true, message: "Menu & Harga berhasil disimpan ke Google Sheet!" });
     }
 
-    // Default: Buat Nomor Nota Urut & Simpan Pesanan Pelanggan
     return handleCreateOrder(data);
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
@@ -79,9 +78,8 @@ function doPost(e) {
   }
 }
 
-// Fungsi Pembuat Nomor Nota Urut #001, #002 + Rekap Sheet Pesanan
 function handleCreateOrder(data) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_PESANAN);
 
   if (!sheet) {
@@ -154,11 +152,9 @@ function handleCreateOrder(data) {
   });
 }
 
-// Simpan Daftar Menu & Info Warung ke Tabel Google Sheet (Mudah Dibaca & Diedit di Excel/Sheet juga!)
 function saveMenuAndInfoToSheet(info, kategoriList) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
 
-  // 1. Simpan Info Warung
   let sInfo = ss.getSheetByName(SHEET_INFO);
   if (!sInfo) sInfo = ss.insertSheet(SHEET_INFO);
   sInfo.clearContents();
@@ -176,7 +172,6 @@ function saveMenuAndInfoToSheet(info, kategoriList) {
   sInfo.getRange(1, 1, infoRows.length, 2).setValues(infoRows);
   sInfo.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#123366").setFontColor("#ffffff");
 
-  // 2. Simpan Daftar Menu dalam bentuk Tabel Rapi (Bisa diedit langsung di Google Sheet juga!)
   let sMenu = ss.getSheetByName(SHEET_MENU);
   if (!sMenu) sMenu = ss.insertSheet(SHEET_MENU);
   sMenu.clearContents();
@@ -233,9 +228,8 @@ function saveMenuAndInfoToSheet(info, kategoriList) {
   }
 }
 
-// Baca Tabel DaftarMenu & InfoWarung dari Google Sheet untuk dikirim ke HP Pelanggan
 function readMenuAndInfoFromSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getTargetSpreadsheet();
   const infoWarung = {};
 
   const sInfo = ss.getSheetByName(SHEET_INFO);
@@ -296,6 +290,7 @@ function readMenuAndInfoFromSheet() {
 
     katMap[katKey].items.push({
       id: "item-" + (idx + 1),
+      idOriginal: "item-" + (idx + 1),
       nama: itemNama,
       namaLengkap: String(r[5] || itemNama).trim(),
       harga: Number(r[6] || 0),
