@@ -32,6 +32,9 @@
     orderType: "dinein",
     selectedTable: "",
     customerName: localStorage.getItem("warung_nama_pelanggan") || "",
+    customerPhone: localStorage.getItem("warung_hp_pelanggan") || "",
+    deliveryAddress: localStorage.getItem("warung_alamat_antar") || "",
+    gpsMapsUrl: "",
     receipts: loadSavedReceipts(),
     storeStatus: { state: "open", isHoliday: false, isOpen: true },
     liveQueue: {
@@ -388,6 +391,62 @@
     } catch (err) {}
   }
 
+  function isDeliveryEnabled() {
+    const val = CFG.aktifDelivery;
+    if (val === false || String(val || "").toLowerCase() === "tidak") return false;
+    return true;
+  }
+
+  function getCourierFee() {
+    const val = CFG.ongkirKurir;
+    if (val === undefined || val === null || String(val).trim() === "") return 5000;
+    const raw = Number(val);
+    return isNaN(raw) ? 5000 : Math.max(0, raw);
+  }
+
+  function getDeliveryMaxDistance() {
+    return String(CFG.jarakMaksKurir || "Maksimal 1 KM").trim();
+  }
+
+  function renderDeliveryCardUI() {
+    const cardEl = document.getElementById("deliveryPromoCard");
+    const btnDeliv = document.getElementById("btnTypeDelivery");
+    if (!cardEl) return;
+
+    if (!isDeliveryEnabled()) {
+      cardEl.style.display = "none";
+      if (btnDeliv) btnDeliv.style.display = "none";
+      if (state.orderType === "delivery") state.orderType = "dinein";
+      return;
+    }
+
+    const fee = getCourierFee();
+    const dist = getDeliveryMaxDistance();
+    cardEl.style.display = "flex";
+    if (btnDeliv) {
+      btnDeliv.style.display = "block";
+      btnDeliv.textContent = `🛵 Antar (+${formatRbBadge(fee)})`;
+    }
+
+    document.getElementById("deliveryCardTitle").textContent = `Layanan Pengantaran (${dist})`;
+    document.getElementById("deliveryCardSub").textContent =
+      `Pesan dari rumah/kos sekitar • Jasa Kurir ${formatRupiah(fee)}`;
+
+    const badgeEl = document.getElementById("deliveryCardBadge");
+    if (state.orderType === "delivery") {
+      cardEl.classList.add("is-selected");
+      badgeEl.textContent = "✓ Mode Antar Aktif";
+    } else {
+      cardEl.classList.remove("is-selected");
+      badgeEl.textContent = `+${formatRbBadge(fee)} • Pilih`;
+    }
+
+    const boxHdr = document.getElementById("deliveryBoxHeader");
+    const boxSub = document.getElementById("deliveryBoxSub");
+    if (boxHdr) boxHdr.textContent = `🛵 Pengantaran Kurir (${dist}) — +${formatRupiah(fee)}`;
+    if (boxSub) boxSub.textContent = CFG.infoBayarKurir || "Bisa bayar QRIS via WA Kasir atau Tunai ke kurir saat tiba.";
+  }
+
   function initHeaderAndTable() {
     const parts = (CFG.namaUtama || "BONE KOPI").trim().split(/\s+/);
     if (parts.length >= 2) {
@@ -413,15 +472,19 @@
     optsHtml += `<option value="Lesehan / Teras">Lesehan / Teras</option>`;
     tableSelect.innerHTML = optsHtml;
 
-    if (!CFG.izinkanBungkus) {
-      document.getElementById("orderTypeSwitch").style.display = "none";
+    const btnTakeaway = document.getElementById("btnTypeTakeaway");
+    if (btnTakeaway) {
+      btnTakeaway.style.display = CFG.izinkanBungkus === false ? "none" : "block";
     }
 
     const params = new URLSearchParams(window.location.search);
     const mejaParam = params.get("meja");
     if (mejaParam && !state.selectedTable) {
       const clean = mejaParam.trim();
-      if (/^bungkus|takeaway$/i.test(clean) && CFG.izinkanBungkus) {
+      if (/^antar|delivery|kurir$/i.test(clean) && isDeliveryEnabled()) {
+        state.orderType = "delivery";
+        state.selectedTable = "Pesan Antar (Kurir)";
+      } else if (/^bungkus|takeaway$/i.test(clean) && CFG.izinkanBungkus) {
         state.orderType = "takeaway";
         state.selectedTable = "Bungkus / Bawa Pulang";
       } else {
@@ -441,19 +504,27 @@
       tableSelect.value = state.selectedTable;
     }
 
+    renderDeliveryCardUI();
     updateTopTableIndicator();
     document.getElementById("customerNameInput").value = state.customerName;
+    const phoneInp = document.getElementById("customerPhoneInput");
+    if (phoneInp) phoneInp.value = state.customerPhone;
+    const addrInp = document.getElementById("deliveryAddressInput");
+    if (addrInp) addrInp.value = state.deliveryAddress;
   }
 
   function updateTopTableIndicator() {
     const labelEl = document.getElementById("topTableLabel");
-    if (state.orderType === "takeaway") {
-      labelEl.textContent = "Bungkus / Bawa Pulang";
-    } else if (state.selectedTable) {
+    if (state.orderType === "delivery") {
+      labelEl.textContent = `🛵 Pesan Antar (+${formatRbBadge(getCourierFee())})`;
+    } else if (state.orderType === "takeaway") {
+      labelEl.textContent = "🛍️ Bungkus / Bawa Pulang";
+    } else if (state.selectedTable && !state.selectedTable.includes("Pesan Antar") && !state.selectedTable.includes("Bungkus")) {
       labelEl.textContent = state.selectedTable;
     } else {
-      labelEl.textContent = "Pilih Nomor Meja";
+      labelEl.textContent = "Pilih Meja / Antar";
     }
+    renderDeliveryCardUI();
   }
 
   function getItemQtyInCart(itemId) {
@@ -909,24 +980,27 @@
 
   function getCartTotals() {
     let totalQty = 0;
-    let totalHarga = 0;
+    let subtotalMenu = 0;
     for (const c of state.cart) {
       totalQty += c.qty;
-      totalHarga += c.qty * c.hargaSatuan;
+      subtotalMenu += c.qty * c.hargaSatuan;
     }
-    return { totalQty, totalHarga };
+    const courierFee = totalQty > 0 && state.orderType === "delivery" && isDeliveryEnabled() ? getCourierFee() : 0;
+    const totalHarga = subtotalMenu + courierFee;
+    return { totalQty, subtotalMenu, courierFee, totalHarga };
   }
 
   function updateCartBar() {
     const bar = document.getElementById("floatingCart");
-    const { totalQty, totalHarga } = getCartTotals();
+    const { totalQty, courierFee, totalHarga } = getCartTotals();
     if (totalQty === 0) {
       bar.classList.add("hidden");
       return;
     }
     bar.classList.remove("hidden");
     document.getElementById("cartCountBadge").textContent = totalQty;
-    document.getElementById("cartTotalText").textContent = formatRupiah(totalHarga);
+    document.getElementById("cartTotalText").textContent =
+      formatRupiah(totalHarga) + (courierFee > 0 ? " (Termasuk Kurir)" : "");
   }
 
   function openCheckoutModal() {
@@ -937,8 +1011,8 @@
       return;
     }
     closeBloomModal();
-    renderCheckoutCart();
     syncOrderTypeUI();
+    renderCheckoutCart();
     document.getElementById("checkoutErrorMsg").style.display = "none";
     openModal("checkoutModal");
   }
@@ -948,15 +1022,34 @@
       btn.classList.toggle("active", btn.dataset.type === state.orderType);
     });
     const tableWrap = document.getElementById("tableFieldWrap");
-    tableWrap.style.display = state.orderType === "takeaway" ? "none" : "block";
-    if (state.orderType === "dinein" && state.selectedTable && state.selectedTable !== "Bungkus / Bawa Pulang") {
+    const delivWrap = document.getElementById("deliveryFieldsWrap");
+    tableWrap.style.display = state.orderType === "dinein" ? "block" : "none";
+    if (delivWrap) {
+      delivWrap.style.display = state.orderType === "delivery" ? "block" : "none";
+    }
+    if (state.orderType === "dinein" && state.selectedTable && state.selectedTable.startsWith("Meja")) {
       document.getElementById("customerTableSelect").value = state.selectedTable;
+    }
+    updateCartBar();
+    if (state.cart.length > 0) {
+      const { courierFee, totalHarga } = getCartTotals();
+      const cRow = document.getElementById("checkoutCourierRow");
+      if (cRow) {
+        if (courierFee > 0) {
+          cRow.style.display = "flex";
+          document.getElementById("checkoutCourierLabel").textContent = `🛵 Jasa Kurir (${getDeliveryMaxDistance()})`;
+          document.getElementById("checkoutCourierAmount").textContent = `+${formatRupiah(courierFee)}`;
+        } else {
+          cRow.style.display = "none";
+        }
+      }
+      document.getElementById("checkoutTotalAmount").textContent = formatRupiah(totalHarga);
     }
   }
 
   function renderCheckoutCart() {
     const listEl = document.getElementById("checkoutCartList");
-    const { totalHarga } = getCartTotals();
+    const { courierFee, totalHarga } = getCartTotals();
 
     if (state.cart.length === 0) {
       closeModal("checkoutModal");
@@ -985,6 +1078,16 @@
       )
       .join("");
 
+    const cRow = document.getElementById("checkoutCourierRow");
+    if (cRow) {
+      if (courierFee > 0) {
+        cRow.style.display = "flex";
+        document.getElementById("checkoutCourierLabel").textContent = `🛵 Jasa Kurir (${getDeliveryMaxDistance()})`;
+        document.getElementById("checkoutCourierAmount").textContent = `+${formatRupiah(courierFee)}`;
+      } else {
+        cRow.style.display = "none";
+      }
+    }
     document.getElementById("checkoutTotalAmount").textContent = formatRupiah(totalHarga);
 
     listEl.querySelectorAll("[data-cart-dec]").forEach((btn) => {
@@ -1064,7 +1167,12 @@
     lines.push(`==============================`);
     lines.push(`🧾 *No. Nota : ${receipt.noNota}*`);
     lines.push(`👤 *Pemesan :* ${receipt.nama}`);
-    lines.push(`📍 *Meja / Tipe :* ${receipt.mejaLabel}`);
+    lines.push(`📍 *Tipe :* ${receipt.mejaLabel}`);
+    if (receipt.isDelivery) {
+      lines.push(`📞 *WA Penerima :* ${receipt.customerPhone || "-"}`);
+      lines.push(`🏠 *Alamat Antar :* ${receipt.deliveryAddress || "-"}`);
+      if (receipt.gpsMapsUrl) lines.push(`🗺️ *Titik Maps :* ${receipt.gpsMapsUrl}`);
+    }
     lines.push(`🕒 *Waktu :* ${receipt.waktuTampil}`);
     lines.push(`------------------------------`);
     lines.push(`*RINCIAN PESANAN:*`);
@@ -1073,12 +1181,14 @@
       lines.push(`${i + 1}. *${it.qty}x ${it.namaLengkap}* — ${formatRupiah(it.qty * it.hargaSatuan)}`);
       if (it.detailOpsi) lines.push(`   • _${it.detailOpsi}_`);
     });
+    if (receipt.courierFee > 0) {
+      lines.push(`🛵 *Jasa Kurir (${getDeliveryMaxDistance()})* — ${formatRupiah(receipt.courierFee)}`);
+    }
 
     lines.push(`------------------------------`);
     lines.push(`💰 *TOTAL BAYAR : ${formatRupiah(receipt.totalHarga)}*`);
     if (receipt.catatanUmum) lines.push(`📝 *Catatan :* ${receipt.catatanUmum}`);
     lines.push(`==============================`);
-    lines.push(`_Saya segera membayar langsung ke Kasir (${receipt.noNota}) agar pesanan dapat dibuatkan. Terima kasih!_`);
     return lines.join("\n");
   }
 
@@ -1100,6 +1210,8 @@
 
     const nama = document.getElementById("customerNameInput").value.trim();
     const tableSelectVal = document.getElementById("customerTableSelect").value;
+    const customerPhone = (document.getElementById("customerPhoneInput")?.value || "").trim();
+    const deliveryAddress = (document.getElementById("deliveryAddressInput")?.value || "").trim();
     const catatanUmum = document.getElementById("orderNoteInput").value.trim();
 
     if (state.orderType === "dinein" && !tableSelectVal) {
@@ -1107,8 +1219,22 @@
       errEl.style.display = "block";
       return;
     }
+    if (state.orderType === "delivery") {
+      if (!customerPhone) {
+        errEl.textContent = "⚠️ Silakan isi Nomor WhatsApp Penerima agar kurir mudah menghubungi.";
+        errEl.style.display = "block";
+        document.getElementById("customerPhoneInput").focus();
+        return;
+      }
+      if (!deliveryAddress) {
+        errEl.textContent = `⚠️ Silakan isi Alamat Lengkap & Patokan (${getDeliveryMaxDistance()}).`;
+        errEl.style.display = "block";
+        document.getElementById("deliveryAddressInput").focus();
+        return;
+      }
+    }
     if (!nama) {
-      errEl.textContent = "⚠️ Silakan isi Nama Pemesan agar mudah dipanggil kasir.";
+      errEl.textContent = "⚠️ Silakan isi Nama Pemesan agar mudah dipanggil kasir/kurir.";
       errEl.style.display = "block";
       document.getElementById("customerNameInput").focus();
       return;
@@ -1116,7 +1242,17 @@
 
     state.customerName = nama;
     localStorage.setItem("warung_nama_pelanggan", nama);
-    state.selectedTable = state.orderType === "takeaway" ? "Bungkus / Bawa Pulang" : tableSelectVal;
+    if (state.orderType === "delivery") {
+      state.customerPhone = customerPhone;
+      state.deliveryAddress = deliveryAddress;
+      localStorage.setItem("warung_hp_pelanggan", customerPhone);
+      localStorage.setItem("warung_alamat_antar", deliveryAddress);
+      state.selectedTable = "Pesan Antar (Kurir)";
+    } else if (state.orderType === "takeaway") {
+      state.selectedTable = "Bungkus / Bawa Pulang";
+    } else {
+      state.selectedTable = tableSelectVal;
+    }
     updateTopTableIndicator();
 
     const submitBtn = document.getElementById("submitOrderBtn");
@@ -1130,33 +1266,50 @@
       " " +
       now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
-    const { totalHarga } = getCartTotals();
-    const mejaLabel =
-      state.orderType === "takeaway"
+    const { courierFee, totalHarga } = getCartTotals();
+    const isDelivery = state.orderType === "delivery";
+    const mejaLabel = isDelivery
+      ? `🛵 Pesan Antar (${getDeliveryMaxDistance()})`
+      : state.orderType === "takeaway"
         ? "Bungkus / Bawa Pulang"
         : `${tableSelectVal} (Makan/Minum di Sini)`;
 
+    const mejaSheetDetail = isDelivery
+      ? `🛵 ANTAR - ${deliveryAddress} (WA: ${customerPhone})`
+      : mejaLabel;
+
     const shortSummary = state.cart.map((c) => `${c.qty}x ${c.namaLengkap}`).join(", ");
+    const rincianList = state.cart.map(
+      (c) => `${c.qty}x ${c.namaLengkap}${c.detailOpsi ? ` (${c.detailOpsi})` : ""}`
+    );
+    if (courierFee > 0) {
+      rincianList.push(`1x Jasa Kurir (${getDeliveryMaxDistance()}) +${formatRupiah(courierFee)}`);
+    }
+
+    const combinedNote = [
+      catatanUmum,
+      isDelivery && state.gpsMapsUrl ? `Maps: ${state.gpsMapsUrl}` : ""
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
     const payload = {
       awalanNota: CFG.awalanNota || "",
       nama,
-      meja: mejaLabel,
-      rincianTeks: state.cart
-        .map((c) => `${c.qty}x ${c.namaLengkap}${c.detailOpsi ? ` (${c.detailOpsi})` : ""}`)
-        .join(" | "),
-      catatan: catatanUmum,
+      meja: mejaSheetDetail,
+      rincianTeks: rincianList.join(" | "),
+      catatan: combinedNote,
       total: totalHarga,
       items: state.cart
     };
 
     const result = await generateSequentialOrderNumber(payload);
 
-    // Tampilkan langsung di papan antrean bila belum termuat dari respons
     if (!state.liveQueue.ordersToday.some((o) => o.noNota === result.noNota)) {
       state.liveQueue.ordersToday.unshift({
         noNota: result.noNota,
         nama,
-        meja: state.orderType === "takeaway" ? "Bungkus" : tableSelectVal,
+        meja: isDelivery ? "🛵 Pesan Antar" : state.orderType === "takeaway" ? "Bungkus" : tableSelectVal,
         ringkasan: shortSummary,
         status: "MENUNGGU"
       });
@@ -1170,6 +1323,11 @@
       source: result.source,
       nama,
       mejaLabel,
+      isDelivery,
+      courierFee,
+      customerPhone: isDelivery ? customerPhone : "",
+      deliveryAddress: isDelivery ? deliveryAddress : "",
+      gpsMapsUrl: isDelivery ? state.gpsMapsUrl : "",
       waktuTampil,
       catatanUmum,
       totalHarga,
@@ -1239,7 +1397,17 @@
     const mctx = measureCanvas.getContext("2d");
 
     // Hitung tinggi setiap baris item agar struk panjang pun tidak pernah terpotong
-    const preparedItems = (receipt.items || []).map((it) => {
+    const allLinesToDraw = (receipt.items || []).slice();
+    if (receipt.courierFee > 0) {
+      allLinesToDraw.push({
+        qty: 1,
+        namaLengkap: "Jasa Kurir Pengantaran",
+        hargaSatuan: receipt.courierFee,
+        detailOpsi: getDeliveryMaxDistance()
+      });
+    }
+
+    const preparedItems = allLinesToDraw.map((it) => {
       mctx.font = "bold 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
       const titleLines = wrapCanvasLines(mctx, `${it.qty}x ${it.namaLengkap}`, INNER_W - 165);
       let optLines = [];
@@ -1256,6 +1424,12 @@
       };
     });
 
+    let addrLines = [];
+    if (receipt.isDelivery && receipt.deliveryAddress) {
+      mctx.font = "bold 17px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+      addrLines = wrapCanvasLines(mctx, receipt.deliveryAddress, INNER_W - 165);
+    }
+
     let noteLines = [];
     if (receipt.catatanUmum) {
       mctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
@@ -1264,10 +1438,11 @@
 
     const itemsTotalH = preparedItems.reduce((acc, p) => acc + p.rowH, 0);
     const noteBoxH = noteLines.length > 0 ? noteLines.length * 24 + 26 : 0;
+    const extraDelivMetaH = receipt.isDelivery ? 32 + Math.max(1, addrLines.length) * 23 + 10 : 0;
 
     // Total tinggi dinamis
     const CARD_Y = 30;
-    const CARD_H = 445 + itemsTotalH + noteBoxH + 215;
+    const CARD_H = 445 + extraDelivMetaH + itemsTotalH + noteBoxH + 215;
     const H = CARD_Y + CARD_H + 30;
 
     const canvas = document.createElement("canvas");
@@ -1339,22 +1514,28 @@
     ctx.font = "900 62px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
     ctx.fillText(String(receipt.noNota || "#001"), W / 2, curY + 94);
 
-    // Lencana Merah Peringatan Kasir
-    const alertW = INNER_W - 60;
+    // Lencana Peringatan Kasir / Kurir
+    const alertW = INNER_W - 44;
     drawRoundedRect(ctx, W / 2 - alertW / 2, curY + 110, alertW, 30, 15);
-    ctx.fillStyle = "#fee2e2";
+    ctx.fillStyle = receipt.isDelivery ? "#dcfce7" : "#fee2e2";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#f87171";
+    ctx.strokeStyle = receipt.isDelivery ? "#4ade80" : "#f87171";
     ctx.stroke();
-    ctx.fillStyle = "#b91c1c";
-    ctx.font = "800 14px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
-    ctx.fillText("TUNJUKKAN STRUK INI & BAYAR DI KASIR", W / 2, curY + 130);
+    ctx.fillStyle = receipt.isDelivery ? "#166534" : "#b91c1c";
+    ctx.font = "800 13.5px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText(
+      receipt.isDelivery
+        ? `PESAN ANTAR (${getDeliveryMaxDistance().toUpperCase()}) • KONFIRMASI WA KASIR`
+        : "TUNJUKKAN STRUK INI & BAYAR DI KASIR",
+      W / 2,
+      curY + 130
+    );
 
     curY += notaBoxH + 20;
 
-    // 5. Kotak Informasi Pemesan & Meja
-    const metaH = 104;
+    // 5. Kotak Informasi Pemesan, Meja / Alamat Pengantaran
+    const metaH = 104 + extraDelivMetaH;
     drawRoundedRect(ctx, INNER_X, curY, INNER_W, metaH, 14);
     ctx.fillStyle = "#f8fafc";
     ctx.fill();
@@ -1366,16 +1547,33 @@
     ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
     ctx.fillStyle = "#475569";
     ctx.fillText("Pemesan", INNER_X + 18, curY + 30);
-    ctx.fillText("Meja / Tipe", INNER_X + 18, curY + 60);
+    ctx.fillText("Layanan", INNER_X + 18, curY + 60);
     ctx.fillText("Waktu Nota", INNER_X + 18, curY + 90);
 
     ctx.fillStyle = "#0f172a";
     ctx.font = "800 19px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
     ctx.fillText(":  " + String(receipt.nama || "-"), INNER_X + 140, curY + 30);
-    ctx.fillText(":  " + String(receipt.mejaLabel || "-"), INNER_X + 140, curY + 60);
+    ctx.fillText(":  " + String(receipt.mejaLabel || "-").replace(/^🛵\s*/, ""), INNER_X + 140, curY + 60);
     ctx.font = "700 17px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
     ctx.fillStyle = "#334155";
     ctx.fillText(":  " + String(receipt.waktuTampil || "-"), INNER_X + 140, curY + 90);
+
+    if (receipt.isDelivery) {
+      ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+      ctx.fillStyle = "#475569";
+      ctx.fillText("WA Penerima", INNER_X + 18, curY + 120);
+      ctx.fillText("Alamat Antar", INNER_X + 18, curY + 148);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 18px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+      ctx.fillText(":  " + String(receipt.customerPhone || "-"), INNER_X + 140, curY + 120);
+
+      ctx.font = "bold 17px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+      ctx.fillStyle = "#123366";
+      (addrLines.length > 0 ? addrLines : ["-"]).forEach((al, aIdx) => {
+        ctx.fillText((aIdx === 0 ? ":  " : "   ") + al, INNER_X + 140, curY + 148 + aIdx * 23);
+      });
+    }
 
     curY += metaH + 26;
 
@@ -1539,10 +1737,17 @@
 
     const jpgObj = await generateReceiptJpg(receipt);
 
+    const delivExtraLines = receipt.isDelivery
+      ? `📞 WA Penerima: *${receipt.customerPhone || "-"}*\n` +
+        `🏠 Alamat Antar: *${receipt.deliveryAddress || "-"}*\n` +
+        (receipt.gpsMapsUrl ? `🗺️ Titik Maps: ${receipt.gpsMapsUrl}\n` : "")
+      : "";
+
     const shortCaption =
       `🧾 *STRUK PESANAN ${receipt.noNota} - ${CFG.namaUtama}*\n` +
       `👤 Pemesan: *${receipt.nama}* (${receipt.mejaLabel})\n` +
-      `💰 Total: *${formatRupiah(receipt.totalHarga)}*\n` +
+      delivExtraLines +
+      `💰 Total: *${formatRupiah(receipt.totalHarga)}*${receipt.courierFee > 0 ? ` _(Sudah termasuk Jasa Kurir ${formatRupiah(receipt.courierFee)})_` : ""}\n` +
       `_(Berikut saya lampirkan foto gambar struk .JPG pesanan saya)_`;
     const directWaUrl = buildWhatsAppUrl(shortCaption);
 
@@ -1718,17 +1923,80 @@
     document.getElementById("floatingCart").addEventListener("click", openCheckoutModal);
     document.getElementById("openHistoryBtn").addEventListener("click", openHistoryModal);
 
+    const deliveryPromoCard = document.getElementById("deliveryPromoCard");
+    if (deliveryPromoCard) {
+      const handlePromoActivate = () => {
+        if (!isDeliveryEnabled()) return;
+        if (state.orderType === "delivery" && state.cart.length === 0) {
+          state.orderType = "dinein";
+          updateTopTableIndicator();
+          updateCartBar();
+          return;
+        }
+        state.orderType = "delivery";
+        state.selectedTable = "Pesan Antar (Kurir)";
+        updateTopTableIndicator();
+        updateCartBar();
+        if (state.cart.length > 0) {
+          openCheckoutModal();
+        }
+      };
+      deliveryPromoCard.addEventListener("click", handlePromoActivate);
+      deliveryPromoCard.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handlePromoActivate();
+        }
+      });
+    }
+
+    const shareGpsBtn = document.getElementById("shareGpsBtn");
+    if (shareGpsBtn) {
+      shareGpsBtn.addEventListener("click", () => {
+        const statusEl = document.getElementById("gpsStatusText");
+        if (!navigator.geolocation) {
+          alert("Browser HP ini belum mendukung deteksi GPS otomatis. Silakan tulis patokan alamat di kotak teks.");
+          return;
+        }
+        shareGpsBtn.disabled = true;
+        shareGpsBtn.textContent = "⏳ Mengambil titik GPS HP...";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lng = pos.coords.longitude.toFixed(6);
+            state.gpsMapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+            shareGpsBtn.disabled = false;
+            shareGpsBtn.classList.add("has-gps");
+            shareGpsBtn.textContent = "✅ Titik Google Maps Terlampir (Klik untuk perbarui)";
+            if (statusEl) {
+              statusEl.style.display = "block";
+              statusEl.textContent = `📍 Koordinat ${lat}, ${lng} siap dikirim ke WA Kasir & Kurir.`;
+            }
+          },
+          () => {
+            shareGpsBtn.disabled = false;
+            shareGpsBtn.textContent = "📍 Lampirkan Titik Lokasi GPS (Google Maps)";
+            alert("Izin lokasi belum diaktifkan. Tidak masalah, cukup ketik alamat lengkap & patokan rumah/kos Anda.");
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+    }
+
     document.getElementById("topTableBtn").addEventListener("click", () => {
       if (state.cart.length > 0) {
         openCheckoutModal();
       } else {
         const mejaBaru = prompt(
-          "Masukkan Nomor Meja Anda (misal: 1, 2, 3 atau ketik Bungkus):",
+          "Masukkan Nomor Meja (1, 2, 3...), ketik 'Bungkus', atau ketik 'Antar' untuk Kurir (+Rp 5.000):",
           state.selectedTable.replace(/^Meja\s+/i, "")
         );
         if (mejaBaru !== null && mejaBaru.trim() !== "") {
           const val = mejaBaru.trim();
-          if (/^bungkus|takeaway$/i.test(val) && CFG.izinkanBungkus) {
+          if (/^antar|delivery|kurir$/i.test(val) && isDeliveryEnabled()) {
+            state.orderType = "delivery";
+            state.selectedTable = "Pesan Antar (Kurir)";
+          } else if (/^bungkus|takeaway$/i.test(val) && CFG.izinkanBungkus) {
             state.orderType = "takeaway";
             state.selectedTable = "Bungkus / Bawa Pulang";
           } else {
@@ -1745,6 +2013,7 @@
             sel.value = state.selectedTable;
           }
           updateTopTableIndicator();
+          updateCartBar();
         }
       }
     });
