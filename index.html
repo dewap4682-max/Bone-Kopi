@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BONE KOPI - Pojok Biru | Menu Gelembung QR</title>
+  <meta name="description" content="Scan QR Menu Digital, sentuh gelembung menu, pilih varian, dapatkan Nomor Nota Urut & bayar langsung di kasir." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Bar Atas: Indikator Nomor Meja & Riwayat Nota Pelanggan -->
+    <div class="top-bar">
+      <button type="button" class="table-pill" id="topTableBtn" title="Klik untuk ubah nomor meja">
+        <span>📍</span>
+        <span id="topTableLabel">Pilih Meja / Bungkus</span>
+      </button>
+      <button type="button" class="history-btn" id="openHistoryBtn">
+        <span>🧾</span>
+        <span>Nota Saya</span>
+      </button>
+    </div>
+
+    <!-- Bingkai Porselen Pojok Biru -->
+    <main class="porcelain-frame">
+      <!-- Dekorasi Gelembung Halus Latar Belakang -->
+      <div class="ambient-bubbles" aria-hidden="true">
+        <span class="ambient-dot" style="width:76px;height:76px;top:72px;left:-24px;"></span>
+        <span class="ambient-dot" style="width:44px;height:44px;top:165px;right:14px;"></span>
+        <span class="ambient-dot" style="width:92px;height:92px;top:410px;right:-32px;"></span>
+        <span class="ambient-dot" style="width:52px;height:52px;bottom:140px;left:18px;"></span>
+      </div>
+
+      <!-- Ornamen Sudut Klasik -->
+      <svg class="corner-ornament tl" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 30V2h28M8 22V8h14M2 14h12V2" />
+      </svg>
+      <svg class="corner-ornament tr" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 30V2h28M8 22V8h14M2 14h12V2" />
+      </svg>
+      <svg class="corner-ornament bl" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 30V2h28M8 22V8h14M2 14h12V2" />
+      </svg>
+      <svg class="corner-ornament br" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 30V2h28M8 22V8h14M2 14h12V2" />
+      </svg>
+
+      <!-- Header Identitas Warung -->
+      <header class="brand-header">
+        <div class="brand-lockup">
+          <div class="brand-left" id="brandMain">BONE</div>
+          <div class="brand-divider"></div>
+          <div class="brand-right">
+            <div class="brand-right-box" id="brandBox">KOPI</div>
+            <div class="brand-right-sub" id="brandSub">POJOK BIRU</div>
+          </div>
+        </div>
+        <div>
+          <span class="slogan-ribbon" id="brandSlogan">Semua Akan Kembali Ke Kopi Tubruk</span>
+        </div>
+      </header>
+
+      <!-- Info Pembayaran di Kasir -->
+      <div class="cashier-notice">
+        <span style="font-size: 19px; line-height: 1;">💡</span>
+        <div>
+          <strong>Cara Pesan Cepat:</strong>
+          <span id="cashierNoticeText">Sentuh gelembung menu → Pilih varian → Kirim Nota ke WA Kasir & langsung bayar di kasir.</span>
+        </div>
+      </div>
+
+      <!-- Bar Pencarian + Saklar Mode Gelembung / Daftar -->
+      <div class="toolbar-row">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="searchInput" placeholder="Cari kopi, robusta, wedang..." autocomplete="off" />
+        </div>
+        <div class="view-mode-toggle" title="Ganti tampilan menu">
+          <button type="button" class="view-btn active" id="viewBubbleBtn">🫧 Gelembung</button>
+          <button type="button" class="view-btn" id="viewListBtn">📋 Daftar</button>
+        </div>
+      </div>
+
+      <!-- Petunjuk Sentuh Gelembung -->
+      <div class="bubble-hint" id="bubbleHintText">
+        <span>✨ Sentuh gelembung menu untuk membuka pilihan di dalamnya</span>
+      </div>
+
+      <!-- Wadah Menu (Mode Gelembung Estetik / Mode Daftar) -->
+      <div id="menuContainer"></div>
+
+      <!-- Footer Alat Pemilik Warung -->
+      <footer class="owner-footer">
+        <div id="warungSubInfo" style="margin-bottom: 6px;"></div>
+        <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap;">
+          <a href="admin.html">⚙️ Kelola Menu & Edit Harga</a>
+          <span>•</span>
+          <a href="qr-meja.html">🖨️ Cetak QR Meja</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Sticky Bottom Bar Keranjang -->
+  <div class="floating-cart hidden" id="floatingCart">
+    <div class="cart-summary-left">
+      <div class="cart-count-badge" id="cartCountBadge">0</div>
+      <div>
+        <div class="cart-total-label">Total Sementara</div>
+        <div class="cart-total-price" id="cartTotalText">Rp 0</div>
+      </div>
+    </div>
+    <button type="button" class="cart-cta-btn">
+      <span>Lanjut Nota</span>
+      <span>→</span>
+    </button>
+  </div>
+
+  <!-- WADAH MEKAR GELEMBUNG PILIHAN (Contoh: Klik Kopi Tubruk -> Muncul Gelembung Robusta, Liberika, Arabika) -->
+  <div class="bubble-bloom-backdrop hidden" id="bubbleBloomModal">
+    <div class="bubble-bloom-pod">
+      <div class="bloom-header" id="bloomHeader"></div>
+      <div style="text-align:center; font-size:12px; font-weight:700; color:var(--navy-mid); margin-bottom:8px;">
+        🫧 Pilih salah satu gelembung varian di bawah ini:
+      </div>
+      <div class="sub-bubbles-cluster" id="bloomSubCluster"></div>
+      <div style="margin-top:16px; text-align:center;">
+        <button type="button" class="outline-btn" id="closeBloomBtn" style="padding:8px 22px;">
+          Tutup Gelembung
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Pilih Racikan / Gula / Jumlah -->
+  <div class="modal-backdrop hidden" id="itemModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="itemModalTitle">Pilih Menu</h3>
+        <button type="button" class="close-btn" data-close="itemModal">×</button>
+      </div>
+      <div id="itemModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Keranjang & Form Nomor Meja / Nama Pelanggan -->
+  <div class="modal-backdrop hidden" id="checkoutModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Konfirmasi Pesanan & Meja</h3>
+        <button type="button" class="close-btn" data-close="checkoutModal">×</button>
+      </div>
+
+      <div id="checkoutCartList" class="cart-list"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding:0 4px;">
+        <span style="font-weight:700; color:var(--muted); font-size:14px;">Total Pembayaran</span>
+        <span id="checkoutTotalAmount" style="font-weight:900; font-size:20px; color:var(--navy);">Rp 0</span>
+      </div>
+
+      <div class="order-type-switch" id="orderTypeSwitch">
+        <button type="button" class="type-btn active" data-type="dinein">☕ Minum/Makan di Sini</button>
+        <button type="button" class="type-btn" data-type="takeaway">🛍️ Bungkus / Bawa Pulang</button>
+      </div>
+
+      <div class="form-field" id="tableFieldWrap">
+        <label for="customerTableSelect">Nomor Meja *</label>
+        <select id="customerTableSelect"></select>
+      </div>
+
+      <div class="form-field">
+        <label for="customerNameInput">Nama Pemesan * <span style="font-weight:500; color:var(--muted);">(untuk dipanggil kasir)</span></label>
+        <input type="text" id="customerNameInput" placeholder="Contoh: Budi / Mbak Sari" maxlength="40" />
+      </div>
+
+      <div class="form-field">
+        <label for="orderNoteInput">Catatan Tambahan (Opsional)</label>
+        <textarea id="orderNoteInput" rows="2" placeholder="Contoh: Es dipisah, minta gelas kecil, dll..."></textarea>
+      </div>
+
+      <div id="checkoutErrorMsg" style="display:none; color:var(--danger); font-size:13px; font-weight:700; margin-bottom:10px;"></div>
+
+      <button type="button" class="primary-btn" id="submitOrderBtn">
+        <span>🧾 Buat Nomor Nota & Kirim ke WA Kasir</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Struk / Nota Digital & Tombol Kirim WA Kasir -->
+  <div class="modal-backdrop hidden" id="receiptModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Nota Pesanan Anda</h3>
+        <button type="button" class="close-btn" data-close="receiptModal">×</button>
+      </div>
+      <div id="receiptModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Riwayat Nota Pelanggan -->
+  <div class="modal-backdrop hidden" id="historyModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Riwayat Nota di HP Ini</h3>
+        <button type="button" class="close-btn" data-close="historyModal">×</button>
+      </div>
+      <div id="historyModalBody"></div>
+    </div>
+  </div>
+
+  <script src="menu-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

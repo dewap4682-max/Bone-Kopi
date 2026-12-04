@@ -1,0 +1,1112 @@
+:root {
+  --navy-dark: #091e3e;
+  --navy: #123366;
+  --navy-mid: #1e4d8c;
+  --cobalt: #2b6cb0;
+  --blue-soft: #e6eef8;
+  --blue-line: #9bb5d6;
+  --cream-bg: #f4efe3;
+  --paper: #fffdf9;
+  --ink: #102542;
+  --muted: #536884;
+  --wood-dark: #543118;
+  --wa-green: #1fa855;
+  --wa-green-dark: #168a43;
+  --amber-bg: #fff8e6;
+  --amber-border: #eab308;
+  --amber-text: #854d0e;
+  --danger: #dc2626;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --shadow-float: 0 14px 34px rgba(11, 35, 71, 0.24);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #e6dfd0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(30, 77, 140, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(18, 51, 102, 0.08) 0%, transparent 45%),
+    radial-gradient(rgba(18, 51, 102, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+
+/* Bingkai Utama ala Papan Menu Pojok Biru */
+.app-shell {
+  max-width: 540px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--cream-bg);
+  border-left: 5px solid var(--wood-dark);
+  border-right: 5px solid var(--wood-dark);
+  box-shadow: 0 0 44px rgba(0, 0, 0, 0.16);
+  padding: 12px 12px 112px;
+  position: relative;
+}
+
+.porcelain-frame {
+  background:
+    radial-gradient(circle at 15% 18%, rgba(214, 230, 250, 0.45) 0%, transparent 38%),
+    radial-gradient(circle at 88% 60%, rgba(214, 230, 250, 0.4) 0%, transparent 42%),
+    var(--paper);
+  border: 2px solid var(--navy);
+  border-radius: 16px;
+  padding: 16px 13px 22px;
+  position: relative;
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--blue-line);
+  overflow: hidden;
+}
+
+/* Dekorasi Gelembung Latar Halus Estetik */
+.ambient-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.ambient-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(155, 181, 214, 0.22));
+  border: 1px solid rgba(155, 181, 214, 0.32);
+}
+
+.porcelain-frame > *:not(.ambient-bubbles):not(.corner-ornament) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ornamen Sudut Pojok Biru */
+.corner-ornament {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  color: var(--navy);
+  opacity: 0.85;
+  z-index: 2;
+}
+.corner-ornament.tl { top: 6px; left: 6px; }
+.corner-ornament.tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.corner-ornament.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.corner-ornament.br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+
+/* Top Utility Bar */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+.table-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--paper);
+  color: var(--navy);
+  border: 1.5px solid var(--blue-line);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(18, 51, 102, 0.07);
+}
+
+.history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--navy);
+  color: #ffffff;
+  border: 1.5px solid var(--navy);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(18, 51, 102, 0.18);
+}
+
+/* Header Logo BONE | KOPI POJOK BIRU */
+.brand-header {
+  text-align: center;
+  padding: 6px 4px 10px;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.brand-left {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--navy);
+  line-height: 0.95;
+  font-family: "Impact", "Arial Narrow", "Trebuchet MS", sans-serif;
+}
+
+.brand-divider {
+  width: 2px;
+  height: 46px;
+  background: var(--navy);
+  opacity: 0.65;
+}
+
+.brand-right {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.brand-right-box {
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  padding: 3px 12px;
+  border-radius: 4px;
+  line-height: 1.1;
+}
+
+.brand-right-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 2.6px;
+  color: var(--navy);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.slogan-ribbon {
+  display: inline-block;
+  margin: 4px auto 0;
+  padding: 4px 16px;
+  border-top: 1px solid var(--blue-line);
+  border-bottom: 1px solid var(--blue-line);
+  color: var(--navy-mid);
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  background: linear-gradient(90deg, transparent, var(--blue-soft) 20%, var(--blue-soft) 80%, transparent);
+}
+
+/* Info Alur Singkat */
+.cashier-notice {
+  margin: 8px 0 12px;
+  background: var(--amber-bg);
+  border: 1px dashed var(--amber-border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11.8px;
+  color: var(--amber-text);
+}
+.cashier-notice strong {
+  display: block;
+  font-size: 12.2px;
+  color: #713f12;
+}
+
+/* Bar Pencarian + Saklar Tampilan (Gelembung vs Daftar) */
+.toolbar-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+}
+.search-box input {
+  width: 100%;
+  padding: 9px 12px 9px 34px;
+  border-radius: 999px;
+  border: 1.5px solid var(--blue-line);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 13.5px;
+  color: var(--ink);
+  outline: none;
+}
+.search-box input:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(18, 51, 102, 0.1);
+}
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.view-mode-toggle {
+  display: inline-flex;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-line);
+  border-radius: 999px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.view-btn {
+  border: none;
+  background: transparent;
+  color: var(--navy);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.view-btn.active {
+  background: var(--navy);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(18, 51, 102, 0.2);
+}
+
+/* ============================================================================
+ * DESAIN GELEMBUNG ESTETIK UTAMA (AESTHETIC PORCELAIN GLASS BUBBLES)
+ * ============================================================================ */
+.bubble-hint {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-mid);
+  margin: -4px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bubble-stage {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 14px;
+  padding: 6px 2px 14px;
+  align-items: center;
+  justify-items: center;
+}
+
+/* Susunan organik berirama: gelembung kanan sedikit turun, gelembung ganjil terakhir di tengah */
+.bubble-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.bubble-wrap:nth-child(even) {
+  transform: translateY(14px);
+}
+.bubble-wrap.center-lone {
+  grid-column: 1 / -1;
+  transform: translateY(6px);
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.category-bubble {
+  width: 100%;
+  max-width: 214px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 2px solid rgba(18, 51, 102, 0.28);
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(246, 250, 255, 0.94) 44%, rgba(214, 231, 252, 0.9) 82%, rgba(184, 211, 245, 0.95) 100%);
+  box-shadow:
+    0 14px 28px rgba(18, 51, 102, 0.14),
+    0 3px 8px rgba(18, 51, 102, 0.08),
+    inset 0 -10px 18px rgba(30, 77, 140, 0.12),
+    inset 0 6px 14px rgba(255, 255, 255, 0.96);
+  position: relative;
+  cursor: pointer;
+  padding: 16px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.2s ease;
+  animation: floatGentle 4.8s ease-in-out infinite;
+  user-select: none;
+}
+
+.bubble-wrap:nth-child(2n) .category-bubble { animation-delay: -1.6s; }
+.bubble-wrap:nth-child(3n) .category-bubble { animation-delay: -3.1s; }
+.bubble-wrap:nth-child(5n) .category-bubble { animation-delay: -0.8s; }
+
+/* Kilau Cahaya Kaca Gelembung (Specular Gloss Crescent) */
+.category-bubble::before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 16%;
+  width: 42%;
+  height: 20%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 100%);
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+
+/* Cincin Porselen Dalam Halus */
+.category-bubble::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(18, 51, 102, 0.18);
+  pointer-events: none;
+}
+
+.category-bubble:hover,
+.category-bubble:active {
+  transform: scale(1.045);
+  border-color: var(--navy);
+  box-shadow:
+    0 18px 34px rgba(18, 51, 102, 0.22),
+    inset 0 -10px 20px rgba(18, 51, 102, 0.16),
+    inset 0 6px 14px rgba(255, 255, 255, 1);
+}
+
+.category-bubble.is-active {
+  border: 2.5px solid var(--navy);
+  background:
+    radial-gradient(circle at 30% 24%, #ffffff 0%, #eaf3ff 48%, #c7defa 90%, #adcbf4 100%);
+  box-shadow:
+    0 0 0 4px rgba(18, 51, 102, 0.14),
+    0 18px 36px rgba(18, 51, 102, 0.24);
+}
+
+/* Lencana Jumlah Dipesan di Pojok Atas Gelembung */
+.bubble-qty-badge {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: var(--wa-green);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(31, 168, 85, 0.35);
+  z-index: 3;
+}
+
+.bubble-icon-orb {
+  width: 54px;
+  height: 58px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 5px rgba(18, 51, 102, 0.12));
+}
+.bubble-icon-orb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bubble-cat-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--navy);
+  letter-spacing: 0.5px;
+  line-height: 1.15;
+  margin-bottom: 4px;
+  padding: 0 6px;
+}
+
+/* Mini Preview Pilihan di Dalam Gelembung Utama (Robusta • Liberika • Arabika) */
+.bubble-mini-preview {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--navy-mid);
+  max-width: 88%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+  margin-bottom: 6px;
+}
+
+.bubble-price-tag {
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 3px 8px rgba(18, 51, 102, 0.22);
+}
+
+/* ============================================================================
+ * MODAL / WADAH MEKAR GELEMBUNG PILIHAN (INNER SUB-BUBBLES BLOOM)
+ * ============================================================================ */
+.bubble-bloom-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 27, 56, 0.62);
+  backdrop-filter: blur(5px);
+  z-index: 115;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bubble-bloom-backdrop.hidden {
+  display: none;
+}
+
+.bubble-bloom-pod {
+  width: 100%;
+  max-width: 460px;
+  background:
+    radial-gradient(circle at 20% 15%, #ffffff 0%, #f2f7ff 58%, #dfecfc 100%);
+  border: 2.5px solid var(--navy);
+  border-radius: 34px;
+  padding: 20px 16px 22px;
+  position: relative;
+  box-shadow:
+    0 24px 56px rgba(6, 20, 44, 0.38),
+    inset 0 4px 16px rgba(255, 255, 255, 0.95);
+  animation: bloomPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+@keyframes bloomPop {
+  0% { transform: scale(0.72); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.bloom-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px dashed var(--blue-line);
+}
+
+.bloom-illust {
+  width: 56px;
+  height: 62px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid var(--blue-line);
+  padding: 6px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(18, 51, 102, 0.1);
+}
+.bloom-illust svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bloom-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.bloom-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--navy);
+  letter-spacing: 0.6px;
+}
+.bloom-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.bloom-note-pill {
+  display: inline-block;
+  margin-top: 5px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+/* Kluster Gelembung Pilihan di Dalam (Robusta, Liberika, Arabika) */
+.sub-bubbles-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 2px 6px;
+}
+
+@keyframes subPopIn {
+  0% { transform: scale(0.6) translateY(12px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.sub-choice-bubble {
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  border: 2px solid rgba(18, 51, 102, 0.32);
+  background:
+    radial-gradient(circle at 30% 25%, #ffffff 0%, #f5f9ff 52%, #d4e6fc 95%);
+  box-shadow:
+    0 10px 22px rgba(18, 51, 102, 0.15),
+    inset 0 -6px 12px rgba(30, 77, 140, 0.12),
+    inset 0 4px 10px rgba(255, 255, 255, 0.98);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, border-color 0.2s;
+  animation: subPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.sub-choice-bubble:nth-child(1) { animation-delay: 0.03s; }
+.sub-choice-bubble:nth-child(2) { animation-delay: 0.09s; }
+.sub-choice-bubble:nth-child(3) { animation-delay: 0.15s; }
+.sub-choice-bubble:nth-child(4) { animation-delay: 0.21s; }
+
+/* Kilau Gelembung Kecil */
+.sub-choice-bubble::before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  left: 18%;
+  width: 38%;
+  height: 18%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0));
+  transform: rotate(-20deg);
+  pointer-events: none;
+}
+
+.sub-choice-bubble:hover,
+.sub-choice-bubble:active {
+  transform: scale(1.08);
+  border-color: var(--navy);
+  box-shadow:
+    0 14px 28px rgba(18, 51, 102, 0.25),
+    inset 0 -6px 14px rgba(18, 51, 102, 0.16);
+}
+
+.sub-choice-bubble.in-cart {
+  border: 2.5px solid var(--wa-green);
+  background:
+    radial-gradient(circle at 30% 25%, #ffffff 0%, #f0fdf4 55%, #dcfce7 100%);
+}
+
+.sub-choice-bubble.sold-out {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+  cursor: not-allowed;
+}
+
+.sub-bubble-photo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--blue-line);
+  margin-bottom: 4px;
+}
+
+.sub-bubble-bean {
+  color: var(--wood-dark);
+  margin-bottom: 3px;
+}
+
+.sub-bubble-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.15;
+  margin-bottom: 5px;
+  max-width: 104px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sub-bubble-price {
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+}
+
+.sub-bubble-action-hint {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--navy-mid);
+  margin-top: 3px;
+}
+
+.sub-qty-orb {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  background: var(--wa-green);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(31, 168, 85, 0.35);
+}
+
+/* ============================================================================
+ * TAMPILAN DAFTAR KLASIK (OPSIONAL JIKA PENGGUNA KLIK SAKLAR "DAFTAR")
+ * ============================================================================ */
+.menu-section {
+  border: 1.5px solid var(--blue-line);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  padding: 12px;
+  margin-bottom: 14px;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(18, 51, 102, 0.04);
+}
+.section-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.section-illust {
+  width: 64px;
+  height: 74px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--blue-line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #edf3fb 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.section-illust svg { width: 100%; height: 100%; }
+.section-body { flex: 1; min-width: 0; }
+.section-title-bar {
+  display: inline-flex;
+  align-items: center;
+  background: var(--navy);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14.5px;
+  letter-spacing: 0.8px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.section-badge-note {
+  display: inline-block;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--navy-mid);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-line);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-left: 4px;
+}
+.section-desc { font-size: 11.5px; color: var(--muted); margin: 2px 0 8px; }
+.menu-items-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.menu-item-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 8px;
+}
+.menu-item-row.sold-out { opacity: 0.52; }
+.bean-bullet { width: 13px; height: 13px; flex-shrink: 0; color: var(--wood-dark); }
+.item-photo-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; border: 1px solid var(--blue-line); }
+.item-name-wrap { display: flex; align-items: baseline; flex: 1; min-width: 0; overflow: hidden; }
+.item-name { font-weight: 700; font-size: 14.5px; color: var(--ink); padding-right: 6px; }
+.item-dots { flex: 1; border-bottom: 2px dotted var(--blue-line); min-width: 14px; margin-bottom: 4px; }
+.price-pill {
+  background: var(--navy);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.add-btn {
+  background: var(--blue-soft);
+  color: var(--navy);
+  border: 1.5px solid var(--navy);
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.add-btn.has-qty { background: var(--navy); color: #ffffff; }
+.sold-badge { font-size: 11px; font-weight: 700; color: var(--danger); border: 1px solid var(--danger); padding: 3px 7px; border-radius: 6px; }
+
+/* Footer Pemilik Warung */
+.owner-footer {
+  text-align: center;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--blue-line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.owner-footer a {
+  color: var(--navy-mid);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Sticky Bottom Cart Bar */
+.floating-cart {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 508px;
+  background: var(--navy-dark);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 14px 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-float);
+  z-index: 95;
+  cursor: pointer;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+.floating-cart.hidden {
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+}
+.cart-summary-left { display: flex; align-items: center; gap: 11px; }
+.cart-count-badge {
+  background: #ffffff;
+  color: var(--navy-dark);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cart-total-label { font-size: 11px; opacity: 0.82; }
+.cart-total-price { font-size: 16px; font-weight: 800; }
+.cart-cta-btn {
+  background: var(--wa-green);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Modal / Bottom Sheet Umum */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 25, 52, 0.62);
+  backdrop-filter: blur(3px);
+  z-index: 130;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.hidden { display: none; }
+
+.modal-sheet {
+  background: var(--paper);
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  border-radius: 24px 24px 0 0;
+  overflow-y: auto;
+  padding: 18px 16px 24px;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.2s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(36px); opacity: 0.7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1.5px solid var(--blue-soft);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.modal-title { font-size: 17px; font-weight: 800; color: var(--navy); margin: 0; }
+.close-btn {
+  background: var(--blue-soft);
+  border: none;
+  color: var(--navy);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Opsi Item Modal */
+.opt-group { margin-bottom: 14px; }
+.opt-group-label { font-size: 13px; font-weight: 800; color: var(--navy); margin-bottom: 7px; display: block; }
+.opt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-pill {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--blue-line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.opt-pill.selected {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--blue-soft);
+  padding: 10px 14px;
+  border-radius: 14px;
+  margin: 14px 0;
+}
+.qty-controls { display: flex; align-items: center; gap: 14px; }
+.qty-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--navy);
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qty-val { font-size: 17px; font-weight: 800; min-width: 22px; text-align: center; }
+
+/* Form Input Pelanggan & Meja */
+.form-field { margin-bottom: 12px; }
+.form-field label { display: block; font-size: 12.5px; font-weight: 800; color: var(--navy); margin-bottom: 5px; }
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--blue-line);
+  background: #ffffff;
+  font-size: 14px;
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.order-type-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.type-btn {
+  padding: 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--blue-line);
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.type-btn.active { background: var(--navy); border-color: var(--navy); color: #ffffff; }
+
+.cart-list {
+  border: 1.5px solid var(--blue-soft);
+  border-radius: 14px;
+  background: #ffffff;
+  margin-bottom: 14px;
+}
+.cart-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--blue-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.cart-item:last-child { border-bottom: none; }
+.cart-item-title { font-weight: 700; font-size: 14px; }
+.cart-item-meta { font-size: 12px; color: var(--muted); }
+.cart-item-right { display: flex; align-items: center; gap: 8px; }
+.mini-qty-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--blue-line);
+  background: var(--blue-soft);
+  color: var(--navy);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.primary-btn:disabled { opacity: 0.65; cursor: wait; }
+
+.wa-btn {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--wa-green);
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(31, 168, 85, 0.32);
+}
+
+/* Struk / Nota Digital */
+.receipt-ticket {
+  background: #ffffff;
+  border: 2px solid var(--navy);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.receipt-badge-top { text-align: center; border-bottom: 2px dashed var(--blue-line); padding-bottom: 12px; margin-bottom: 12px; }
+.receipt-label { font-size: 11.5px; font-weight: 800; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.receipt-number { font-size: 40px; font-weight: 900; color: var(--navy); line-height: 1.05; margin: 4px 0; }
+.receipt-pay-alert {
+  display: inline-block;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #fca5a5;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-top: 4px;
+}
+.receipt-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+  background: var(--blue-soft);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.receipt-lines { font-size: 13.5px; border-top: 1px dashed var(--blue-line); border-bottom: 1px dashed var(--blue-line); padding: 10px 0; margin-bottom: 10px; }
+.receipt-line { display: flex; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
+.receipt-total-row { display: flex; justify-content: space-between; font-size: 17px; font-weight: 900; color: var(--navy); }
+.step-guide { background: var(--amber-bg); border: 1.5px solid var(--amber-border); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px; color: #713f12; }
+.step-guide ol { margin: 4px 0 0; padding-left: 18px; }
+.secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.outline-btn { padding: 10px; border-radius: 999px; border: 1.5px solid var(--navy); background: #ffffff; color: var(--navy); font-weight: 700; font-size: 13px; cursor: pointer; }
+
+@media (max-width: 375px) {
+  .bubble-cat-title { font-size: 12.5px; }
+  .bubble-icon-orb { width: 44px; height: 48px; }
+  .sub-choice-bubble { width: 112px; height: 112px; }
+}
+
+@media (min-width: 560px) {
+  .app-shell {
+    margin: 18px auto;
+    min-height: calc(100vh - 36px);
+    border-top: 5px solid var(--wood-dark);
+    border-bottom: 5px solid var(--wood-dark);
+    border-radius: 12px;
+  }
+  .modal-backdrop { align-items: center; padding: 16px; }
+  .modal-sheet { border-radius: 24px; }
+}
