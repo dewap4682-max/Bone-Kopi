@@ -1192,93 +1192,443 @@
     setTimeout(pollLiveQueueOnly, 1500);
   }
 
-  function showReceiptModal(receipt) {
+  // ==========================================================================
+  // GENERATOR GAMBAR STRUK RESMI (.JPG) DENGAN HTML5 CANVAS MURNI (TAJAM & CEPAT)
+  // ==========================================================================
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [""];
+    const lines = [];
+    let current = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const test = current + " " + words[i];
+      if (ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    lines.push(current);
+    return lines;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  async function generateReceiptJpg(receipt) {
+    const W = 720;
+    const PAD = 34;
+    const CARD_X = PAD;
+    const CARD_W = W - PAD * 2;
+    const INNER_X = CARD_X + 34;
+    const INNER_W = CARD_W - 68;
+
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d");
+
+    // Hitung tinggi setiap baris item agar struk panjang pun tidak pernah terpotong
+    const preparedItems = (receipt.items || []).map((it) => {
+      mctx.font = "bold 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      const titleLines = wrapCanvasLines(mctx, `${it.qty}x ${it.namaLengkap}`, INNER_W - 165);
+      let optLines = [];
+      if (it.detailOpsi) {
+        mctx.font = "italic 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+        optLines = wrapCanvasLines(mctx, "• " + it.detailOpsi, INNER_W - 140);
+      }
+      const rowH = titleLines.length * 28 + optLines.length * 23 + 18;
+      return {
+        titleLines,
+        optLines,
+        subtotalStr: formatRupiah(it.qty * it.hargaSatuan),
+        rowH
+      };
+    });
+
+    let noteLines = [];
+    if (receipt.catatanUmum) {
+      mctx.font = "bold 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      noteLines = wrapCanvasLines(mctx, "Catatan: " + receipt.catatanUmum, INNER_W - 28);
+    }
+
+    const itemsTotalH = preparedItems.reduce((acc, p) => acc + p.rowH, 0);
+    const noteBoxH = noteLines.length > 0 ? noteLines.length * 24 + 26 : 0;
+
+    // Total tinggi dinamis
+    const CARD_Y = 30;
+    const CARD_H = 445 + itemsTotalH + noteBoxH + 215;
+    const H = CARD_Y + CARD_H + 30;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // 1. Latar Belakang Krem Porselen
+    ctx.fillStyle = "#e6dfd0";
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Bayangan & Kertas Struk Putih Gading
+    ctx.save();
+    ctx.shadowColor = "rgba(11, 35, 71, 0.20)";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    drawRoundedRect(ctx, CARD_X, CARD_Y, CARD_W, CARD_H, 24);
+    ctx.fillStyle = "#fffdf9";
+    ctx.fill();
+    ctx.restore();
+
+    // Garis Bingkai Ganda Khas Pojok Biru
+    drawRoundedRect(ctx, CARD_X, CARD_Y, CARD_W, CARD_H, 24);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#123366";
+    ctx.stroke();
+
+    drawRoundedRect(ctx, CARD_X + 8, CARD_Y + 8, CARD_W - 16, CARD_H - 16, 18);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#9bb5d6";
+    ctx.stroke();
+
+    // 3. Header Brand BONE KOPI | POJOK BIRU
+    let curY = CARD_Y + 56;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#123366";
+    ctx.font = "900 40px 'Arial Black', Impact, Arial, sans-serif";
+    const mainBrand = (CFG.namaUtama || "BONE KOPI").toUpperCase();
+    const subBrand = (CFG.subJudul || "POJOK BIRU").toUpperCase();
+    ctx.fillText(mainBrand, W / 2, curY);
+
+    curY += 30;
+    ctx.font = "800 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillStyle = "#1e4d8c";
+    ctx.fillText(subBrand + "  •  STRUK PEMESANAN ONLINE", W / 2, curY);
+
+    if (CFG.slogan) {
+      curY += 26;
+      ctx.font = "italic 17px Georgia, serif";
+      ctx.fillStyle = "#536884";
+      ctx.fillText(`"${CFG.slogan}"`, W / 2, curY);
+    }
+
+    // 4. Kotak Besar Nomor Antrean / Nota
+    curY += 22;
+    const notaBoxH = 152;
+    drawRoundedRect(ctx, INNER_X, curY, INNER_W, notaBoxH, 18);
+    ctx.fillStyle = "#edf4fc";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#123366";
+    ctx.stroke();
+
+    ctx.fillStyle = "#536884";
+    ctx.font = "800 15px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText("NOMOR ANTREAN / NOTA PESANAN", W / 2, curY + 30);
+
+    ctx.fillStyle = "#123366";
+    ctx.font = "900 62px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+    ctx.fillText(String(receipt.noNota || "#001"), W / 2, curY + 94);
+
+    // Lencana Merah Peringatan Kasir
+    const alertW = INNER_W - 60;
+    drawRoundedRect(ctx, W / 2 - alertW / 2, curY + 110, alertW, 30, 15);
+    ctx.fillStyle = "#fee2e2";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#f87171";
+    ctx.stroke();
+    ctx.fillStyle = "#b91c1c";
+    ctx.font = "800 14px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText("TUNJUKKAN STRUK INI & BAYAR DI KASIR", W / 2, curY + 130);
+
+    curY += notaBoxH + 20;
+
+    // 5. Kotak Informasi Pemesan & Meja
+    const metaH = 104;
+    drawRoundedRect(ctx, INNER_X, curY, INNER_W, metaH, 14);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillStyle = "#475569";
+    ctx.fillText("Pemesan", INNER_X + 18, curY + 30);
+    ctx.fillText("Meja / Tipe", INNER_X + 18, curY + 60);
+    ctx.fillText("Waktu Nota", INNER_X + 18, curY + 90);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "800 19px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText(":  " + String(receipt.nama || "-"), INNER_X + 140, curY + 30);
+    ctx.fillText(":  " + String(receipt.mejaLabel || "-"), INNER_X + 140, curY + 60);
+    ctx.font = "700 17px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.fillText(":  " + String(receipt.waktuTampil || "-"), INNER_X + 140, curY + 90);
+
+    curY += metaH + 26;
+
+    // Garis Putus-putus Pembatas Rincian + Coakan Samping Kertas Struk
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = "#9bb5d6";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(CARD_X + 18, curY);
+    ctx.lineTo(CARD_X + CARD_W - 18, curY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Coakan setengah lingkaran kiri & kanan ala tiket
+    ctx.fillStyle = "#e6dfd0";
+    ctx.beginPath();
+    ctx.arc(CARD_X, curY, 12, -Math.PI / 2, Math.PI / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(CARD_X + CARD_W, curY, 12, Math.PI / 2, -Math.PI / 2);
+    ctx.fill();
+
+    curY += 28;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#123366";
+    ctx.font = "900 17px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText("RINCIAN PESANAN", INNER_X, curY);
+    ctx.textAlign = "right";
+    ctx.fillText("SUBTOTAL", INNER_X + INNER_W, curY);
+
+    curY += 16;
+
+    // 6. Daftar Item Pesanan
+    preparedItems.forEach((p, idx) => {
+      curY += 24;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#102542";
+      ctx.font = "bold 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      p.titleLines.forEach((line, lIdx) => {
+        ctx.fillText(line, INNER_X, curY + lIdx * 28);
+      });
+
+      // Harga di kanan baris pertama
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#123366";
+      ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(p.subtotalStr, INNER_X + INNER_W, curY);
+
+      curY += (p.titleLines.length - 1) * 28;
+
+      if (p.optLines.length > 0) {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#536884";
+        ctx.font = "italic 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
+        p.optLines.forEach((ol) => {
+          curY += 23;
+          ctx.fillText(ol, INNER_X + 12, curY);
+        });
+      }
+
+      curY += 14;
+      if (idx < preparedItems.length - 1) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#dbe6f5";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(INNER_X, curY);
+        ctx.lineTo(INNER_X + INNER_W, curY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // 7. Kotak Catatan Umum (bila ada)
+    if (noteLines.length > 0) {
+      curY += 14;
+      drawRoundedRect(ctx, INNER_X, curY, INNER_W, noteBoxH, 12);
+      ctx.fillStyle = "#fffbeb";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#fde047";
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#854d0e";
+      ctx.font = "bold 18px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+      noteLines.forEach((nl, nIdx) => {
+        ctx.fillText(nl, INNER_X + 14, curY + 26 + nIdx * 24);
+      });
+      curY += noteBoxH + 8;
+    }
+
+    // 8. Pita Biru Dongker Total Pembayaran
+    curY += 18;
+    const totalBarH = 66;
+    drawRoundedRect(ctx, INNER_X, curY, INNER_W, totalBarH, 16);
+    ctx.fillStyle = "#123366";
+    ctx.fill();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 20px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText("TOTAL BAYAR", INNER_X + 22, curY + 41);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 30px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText(formatRupiah(receipt.totalHarga), INNER_X + INNER_W - 22, curY + 43);
+
+    curY += totalBarH + 30;
+
+    // 9. Barcode Dekoratif & Footer Struk Resmi
+    const barTotalW = 280;
+    let bx = W / 2 - barTotalW / 2;
+    ctx.fillStyle = "#102542";
+    const pattern = [3, 2, 5, 2, 2, 4, 2, 6, 3, 2, 4, 2, 3, 5, 2, 2, 4, 3, 2, 5, 3, 2, 4, 2, 5, 2, 3];
+    for (let i = 0; i < pattern.length && bx < W / 2 + barTotalW / 2; i++) {
+      const bw = pattern[i] * 1.9;
+      if (i % 2 === 0) {
+        ctx.fillRect(bx, curY, bw, 34);
+      }
+      bx += bw + 3;
+    }
+
+    curY += 54;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#536884";
+    ctx.font = "700 15px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText(`Terima kasih telah memesan di ${CFG.namaUtama} (${CFG.subJudul})`, W / 2, curY);
+    curY += 22;
+    ctx.font = "600 13.5px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.fillText(`Jam Buka: ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00"}`, W / 2, curY);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    const cleanNota = String(receipt.noNota || "001").replace(/[^a-zA-Z0-9_-]/g, "");
+    const fileName = `Struk-BoneKopi-${cleanNota}.jpg`;
+    let file = null;
+    try {
+      file = new File([blob], fileName, { type: "image/jpeg" });
+    } catch (e) {}
+
+    return { dataUrl, blob, file, fileName, canvas };
+  }
+
+  function triggerDownloadDataUrl(dataUrl, fileName) {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  async function showReceiptModal(receipt) {
     const bodyEl = document.getElementById("receiptModalBody");
-    const waUrl = buildWhatsAppUrl(receipt.waMessage);
+    bodyEl.innerHTML = `<div style="text-align:center; padding:26px; color:var(--navy); font-weight:800;">⏳ Menyiapkan Gambar Struk (.JPG)...</div>`;
+    openModal("receiptModal");
+
+    const jpgObj = await generateReceiptJpg(receipt);
+
+    const shortCaption =
+      `🧾 *STRUK PESANAN ${receipt.noNota} - ${CFG.namaUtama}*\n` +
+      `👤 Pemesan: *${receipt.nama}* (${receipt.mejaLabel})\n` +
+      `💰 Total: *${formatRupiah(receipt.totalHarga)}*\n` +
+      `_(Berikut saya lampirkan foto gambar struk .JPG pesanan saya)_`;
+    const directWaUrl = buildWhatsAppUrl(shortCaption);
+
+    const canNativeShareFile = Boolean(
+      jpgObj.file &&
+      navigator.canShare &&
+      navigator.share &&
+      navigator.canShare({ files: [jpgObj.file] })
+    );
 
     bodyEl.innerHTML = `
-      <div class="receipt-ticket">
-        <div class="receipt-badge-top">
-          <div class="receipt-label">Nomor Antrean / Nota</div>
-          <div class="receipt-number">${escapeHtml(receipt.noNota)}</div>
-          <div class="receipt-pay-alert">⚠️ BAYAR DI KASIR SEBELUM DIBUATKAN</div>
-        </div>
-
-        <div class="receipt-meta-grid">
-          <div>
-            <span style="color:var(--muted); font-size:11.5px; display:block;">Pemesan</span>
-            <strong>${escapeHtml(receipt.nama)}</strong>
-          </div>
-          <div>
-            <span style="color:var(--muted); font-size:11.5px; display:block;">Meja / Tipe</span>
-            <strong>${escapeHtml(receipt.mejaLabel)}</strong>
-          </div>
-          <div style="grid-column: span 2;">
-            <span style="color:var(--muted); font-size:11.5px;">Waktu Nota: ${escapeHtml(receipt.waktuTampil)}</span>
-          </div>
-        </div>
-
-        <div class="receipt-lines">
-          ${receipt.items
-            .map(
-              (it) => `
-                <div class="receipt-line">
-                  <div>
-                    <strong>${it.qty}x ${escapeHtml(it.namaLengkap)}</strong>
-                    ${it.detailOpsi ? `<div style="font-size:11.5px; color:var(--muted);">${escapeHtml(it.detailOpsi)}</div>` : ""}
-                  </div>
-                  <div style="font-weight:700; white-space:nowrap;">${formatRupiah(it.qty * it.hargaSatuan)}</div>
-                </div>`
-            )
-            .join("")}
-        </div>
-
-        ${
-          receipt.catatanUmum
-            ? `<div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-                 <strong>Catatan:</strong> ${escapeHtml(receipt.catatanUmum)}
-               </div>`
-            : ""
-        }
-
-        <div class="receipt-total-row">
-          <span>TOTAL BAYAR</span>
-          <span>${formatRupiah(receipt.totalHarga)}</span>
-        </div>
+      <div class="jpg-receipt-preview-wrap">
+        <img src="${escapeAttr(jpgObj.dataUrl)}" alt="Struk ${escapeAttr(receipt.noNota)}" class="jpg-receipt-preview-img" />
+        <div class="jpg-preview-caption">📸 Pratinjau Gambar Struk Resmi (<code>${escapeHtml(jpgObj.fileName)}</code>)</div>
       </div>
 
       <div class="step-guide">
-        <strong>Langkah Selanjutnya (Wajib):</strong>
+        <strong>Cara Kirim Gambar Struk (.JPG) ke WA Kasir:</strong>
         <ol>
-          <li>Klik tombol hijau di bawah untuk <strong>mengirim pesanan ke WhatsApp Kasir</strong>.</li>
-          <li>Pantau status <strong>Nota ${escapeHtml(receipt.noNota)}</strong> pada papan <em>Sedang Dikerjakan</em> di halaman depan setelah membayar di Kasir.</li>
+          <li>Klik tombol hijau di bawah — <strong>gambar struk <code>.JPG</code> otomatis terunduh</strong> & ruang chat <strong>WA Kasir</strong> langsung terbuka.</li>
+          <li>Di ruang chat WA Kasir, lampirkan (📎/📷) <strong>gambar struk paling atas di Galeri</strong> lalu kirim & bayar di Kasir.</li>
         </ol>
       </div>
 
-      <a href="${escapeAttr(waUrl)}" target="_blank" rel="noopener noreferrer" class="wa-btn">
-        <span>📲 1. Kirim Pesanan ke WhatsApp Kasir</span>
-      </a>
+      <button type="button" class="wa-btn" id="downloadAndOpenWaBtn">
+        <span>📲 1. Unduh Struk .JPG & Buka Chat WA Kasir</span>
+      </button>
+
+      ${
+        canNativeShareFile
+          ? `<button type="button" class="wa-share-jpg-btn" id="nativeShareJpgBtn">
+               <span>📤 Lampirkan File .JPG Langsung via Menu Share WA</span>
+             </button>`
+          : ""
+      }
 
       <div class="secondary-actions">
-        <button type="button" class="outline-btn" id="copyReceiptBtn">📋 Salin Teks Nota</button>
+        <button type="button" class="outline-btn" id="saveJpgOnlyBtn">💾 Simpan Gambar .JPG</button>
         <button type="button" class="outline-btn" data-close="receiptModal">Selesai / Pantau Antrean</button>
       </div>
     `;
 
-    bodyEl.querySelector("#copyReceiptBtn").addEventListener("click", async (e) => {
+    // Tombol 1: Unduh otomatis file .JPG + salin ke clipboard (jika didukung) + buka chat langsung ke Nomor WA Kasir
+    bodyEl.querySelector("#downloadAndOpenWaBtn").addEventListener("click", async () => {
+      triggerDownloadDataUrl(jpgObj.dataUrl, jpgObj.fileName);
+
+      // Di PC/Laptop (WhatsApp Web), bantu salin gambar ke clipboard supaya tinggal Ctrl+V
       try {
-        await navigator.clipboard.writeText(receipt.waMessage);
-        e.currentTarget.textContent = "✅ Teks Tersalin!";
-      } catch (err) {
-        e.currentTarget.textContent = "Gagal menyalin";
-      }
+        if (navigator.clipboard && window.ClipboardItem) {
+          const pngBlob = await new Promise((res) => jpgObj.canvas.toBlob(res, "image/png"));
+          if (pngBlob) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+          }
+        }
+      } catch (e) {}
+
+      setTimeout(() => {
+        window.open(directWaUrl, "_blank", "noopener,noreferrer");
+      }, 350);
+    });
+
+    // Tombol 2 (Khusus HP Android/iPhone): Share file .JPG langsung ke aplikasi WhatsApp
+    const shareBtn = bodyEl.querySelector("#nativeShareJpgBtn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        try {
+          await navigator.share({
+            files: [jpgObj.file],
+            title: `Struk ${receipt.noNota} - ${CFG.namaUtama}`,
+            text: shortCaption
+          });
+        } catch (err) {
+          // Batal share oleh pengguna tidak masalah
+        }
+      });
+    }
+
+    // Tombol Simpan Gambar .JPG saja
+    bodyEl.querySelector("#saveJpgOnlyBtn").addEventListener("click", (e) => {
+      triggerDownloadDataUrl(jpgObj.dataUrl, jpgObj.fileName);
+      e.currentTarget.textContent = "✅ Struk .JPG Tersimpan!";
     });
 
     bodyEl.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => closeModal(btn.dataset.close));
     });
-
-    openModal("receiptModal");
   }
 
   function openHistoryModal() {
