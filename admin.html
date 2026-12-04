@@ -107,7 +107,42 @@
     /* AREA ADMIN */
     .admin-shell { display: none; padding: 16px 14px 115px; }
     .admin-shell.unlocked { display: block; }
-    .container { max-width: 820px; margin: 0 auto; }
+    .container { max-width: 1060px; margin: 0 auto; }
+
+    .logo-upload-preview {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #ffffff;
+      border: 1.5px dashed var(--blue-line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .logo-preview-thumb-box {
+      width: 82px;
+      height: 82px;
+      border-radius: 14px;
+      border: 2px solid var(--navy);
+      background: #f8fbff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .logo-preview-thumb-box.is-circle {
+      border-radius: 50%;
+    }
+    .logo-preview-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .logo-preview-thumb-box.is-circle img {
+      object-fit: cover;
+    }
 
     .top-header {
       background: var(--navy);
@@ -493,7 +528,7 @@
       <div class="admin-tabs">
         <button type="button" class="tab-btn active" id="tabQueueBtn">🛎️ Antrean & Pesanan Masuk</button>
         <button type="button" class="tab-btn" id="tabMenuBtn">🫧 Menu, Harga & Foto Gelembung</button>
-        <button type="button" class="tab-btn" id="tabInfoBtn">🕒 Jam Buka, Kurir & PIN</button>
+        <button type="button" class="tab-btn" id="tabInfoBtn">🖼️ Logo, Jam Buka, Kurir & PIN</button>
       </div>
 
       <!-- ====================================================================
@@ -546,9 +581,53 @@
       </section>
 
       <!-- ====================================================================
-           TAB 3: JAM BUKA, PESAN LIBUR, INFO WA & GANTI PIN ADMIN
+           TAB 3: LOGO .JPG SENDIRI, JAM BUKA, KURIR, INFO WA & GANTI PIN
            ==================================================================== -->
       <section id="panelInfo" style="display:none;">
+        <!-- PENGATURAN LOGO WARUNG SENDIRI (.JPG / .PNG) -->
+        <div class="settings-card" style="border-color: var(--navy); background: #f8fbff;">
+          <h3 style="margin:0 0 6px; color:var(--navy);">🖼️ Logo Warung Sendiri (.JPG / .PNG)</h3>
+          <p style="font-size:12.5px; color:#536884; margin:0 0 12px;">
+            Unggah langsung file gambar <b>.JPG / .PNG</b> dari HP/Laptop Anda, atau ketik nama file <code>logo.jpg</code> jika diunggah ke GitHub. Logo otomatis tampil di Header Menu & tercetak di Gambar Struk <code>.JPG</code>!
+          </p>
+
+          <div class="logo-upload-preview">
+            <div class="logo-preview-thumb-box is-circle" id="adminLogoPreviewBox">
+              <span style="font-size:28px;">☕</span>
+            </div>
+            <div style="flex:1; min-width:210px;">
+              <div style="font-weight:800; font-size:13px; color:var(--navy); margin-bottom:6px;" id="adminLogoStatusLbl">
+                Belum ada logo gambar khusus (menggunakan teks BONE | KOPI)
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <label class="btn btn-navy" style="cursor:pointer; margin:0;">
+                  📁 Pilih / Upload File Logo (.JPG)
+                  <input type="file" id="uploadLogoFileInput" accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-danger-outline" id="clearLogoBtn" style="display:none;">
+                  🗑️ Hapus Logo
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div>
+              <label class="field-lbl">Gaya Tampilan Logo di Header</label>
+              <select id="cfgGayaLogo">
+                <option value="emblem_bulat">⭕ Emblem Bulat di Atas Nama Warung</option>
+                <option value="emblem_kotak">🖼️ Kotak / Utuh di Atas Nama Warung (Tanpa Terpotong)</option>
+                <option value="samping">↔️ Logo di Samping Kiri Nama Warung</option>
+                <option value="banner_penuh">🏷️ Gambar Logo .JPG Saja (Sembunyikan Teks BONE | KOPI)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">Nama File di GitHub / Link Gambar (Opsional)</label>
+              <input type="text" id="cfgLogoWarung" placeholder="Contoh: logo.jpg atau https://..." />
+            </div>
+          </div>
+        </div>
+
         <!-- PENGATURAN JAM BUKA & HARI LIBUR -->
         <div class="settings-card" style="border-color: var(--navy);">
           <h3 style="margin:0 0 6px; color:var(--navy);">🕒 Pengaturan Jam Buka & Hari Libur</h3>
@@ -1418,8 +1497,86 @@
       }
 
       // ======================================================================
-      // TAB 3: JAM BUKA, HARI BUKA, INFO WARUNG & GANTI PIN
+      // TAB 3: LOGO .JPG SENDIRI, JAM BUKA, KURIR, INFO WARUNG & GANTI PIN
       // ======================================================================
+      function normalizeSheetTimeStr(val, fallback) {
+        const s = String(val ?? "").trim();
+        const mSimple = s.match(/^(\d{1,2})[:.](\d{2})/);
+        if (mSimple && !/^1899-/.test(s)) {
+          return String(Number(mSimple[1])).padStart(2, "0") + ":" + mSimple[2];
+        }
+        if (/^1899-12-/.test(s)) {
+          const ms = Date.parse(s);
+          if (!isNaN(ms)) {
+            const sec = new Date(ms).getUTCSeconds();
+            let offsetSec = 7 * 3600;
+            if (sec === 56) offsetSec = 6 * 3600 + 42 * 60 + 4;
+            else if (sec === 48) offsetSec = 7 * 3600 + 7 * 60 + 12;
+            const d = new Date(ms + offsetSec * 1000);
+            return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+          }
+        }
+        return fallback;
+      }
+
+      function renderAdminLogoPreview() {
+        const box = document.getElementById("adminLogoPreviewBox");
+        const lbl = document.getElementById("adminLogoStatusLbl");
+        const clearBtn = document.getElementById("clearLogoBtn");
+        const styleVal = document.getElementById("cfgGayaLogo").value || "emblem_bulat";
+        const logoVal = String(workingCfg.logoWarung || "").trim();
+
+        box.classList.toggle("is-circle", styleVal === "emblem_bulat" || styleVal === "samping");
+
+        if (logoVal) {
+          box.innerHTML = `<img src="${esc(logoVal)}" alt="Logo Warung" />`;
+          lbl.textContent = logoVal.startsWith("data:image/")
+            ? "✅ Gambar Logo (.JPG) siap disimpan ke Server!"
+            : `✅ Menggunakan file/link logo: ${logoVal}`;
+          clearBtn.style.display = "inline-flex";
+        } else {
+          box.innerHTML = `<span style="font-size:28px;">☕</span>`;
+          lbl.textContent = "Belum ada logo gambar khusus (menggunakan teks BONE | KOPI)";
+          clearBtn.style.display = "none";
+        }
+      }
+
+      function compressLogoFileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Format file gambar tidak dikenali."));
+            img.onload = () => {
+              let maxDim = 380;
+              let quality = 0.86;
+              let dataUrl = "";
+
+              for (let attempt = 0; attempt < 4; attempt++) {
+                const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+                const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+                const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+                const c = document.createElement("canvas");
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext("2d");
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                dataUrl = c.toDataURL("image/jpeg", quality);
+                if (dataUrl.length < 40000) break;
+                maxDim = Math.round(maxDim * 0.8);
+                quality -= 0.1;
+              }
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       function fillInfoInputs() {
         document.getElementById("cfgNamaUtama").value = workingCfg.namaUtama || "BONE KOPI";
         document.getElementById("cfgSubJudul").value = workingCfg.subJudul || "POJOK BIRU";
@@ -1430,8 +1587,13 @@
         document.getElementById("cfgPesanKasir").value = workingCfg.pesanBayarKasir || "";
         document.getElementById("cfgScriptUrl").value = workingCfg.googleScriptUrl || "";
 
-        document.getElementById("cfgJamBuka").value = workingCfg.jamBuka || "17:30";
-        document.getElementById("cfgJamTutup").value = workingCfg.jamTutup || "00:00";
+        document.getElementById("cfgGayaLogo").value = workingCfg.gayaLogo || "emblem_bulat";
+        const rawLogo = String(workingCfg.logoWarung || "").trim();
+        document.getElementById("cfgLogoWarung").value = rawLogo.startsWith("data:image/") ? "" : rawLogo;
+        renderAdminLogoPreview();
+
+        document.getElementById("cfgJamBuka").value = normalizeSheetTimeStr(workingCfg.jamBuka, "17:30");
+        document.getElementById("cfgJamTutup").value = normalizeSheetTimeStr(workingCfg.jamTutup, "00:00");
         document.getElementById("cfgTeksJamBuka").value = workingCfg.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00";
         document.getElementById("cfgPesanLibur").value = workingCfg.pesanLibur || "Mohon maaf Bone Kopi hari ini libur.";
 
@@ -1466,6 +1628,14 @@
         workingCfg.awalanNota = document.getElementById("cfgAwalanNota").value.trim();
         workingCfg.pesanBayarKasir = document.getElementById("cfgPesanKasir").value.trim();
         workingCfg.googleScriptUrl = document.getElementById("cfgScriptUrl").value.trim();
+
+        workingCfg.gayaLogo = document.getElementById("cfgGayaLogo").value || "emblem_bulat";
+        const manualLogoUrl = document.getElementById("cfgLogoWarung").value.trim();
+        if (manualLogoUrl) {
+          workingCfg.logoWarung = manualLogoUrl;
+        } else if (!String(workingCfg.logoWarung || "").startsWith("data:image/")) {
+          workingCfg.logoWarung = "";
+        }
 
         workingCfg.jamBuka = document.getElementById("cfgJamBuka").value || "17:30";
         workingCfg.jamTutup = document.getElementById("cfgJamTutup").value || "00:00";
@@ -1536,6 +1706,8 @@
                 namaUtama: workingCfg.namaUtama,
                 subJudul: workingCfg.subJudul,
                 slogan: workingCfg.slogan,
+                logoWarung: workingCfg.logoWarung || "",
+                gayaLogo: workingCfg.gayaLogo || "emblem_bulat",
                 waKasir: workingCfg.waKasir,
                 awalanNota: workingCfg.awalanNota,
                 jumlahMeja: workingCfg.jumlahMeja,
@@ -1588,6 +1760,43 @@
       }
 
       document.getElementById("savePinDirectBtn").addEventListener("click", saveAllChanges);
+
+      document.getElementById("uploadLogoFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressLogoFileToDataUrl(file);
+          workingCfg.logoWarung = dataUrl;
+          document.getElementById("cfgLogoWarung").value = "";
+          renderAdminLogoPreview();
+          markDirty();
+          showToast("✅ Gambar Logo berhasil dimuat! Klik 'Simpan Semua ke Server' agar tampil di semua HP & Laptop.");
+        } catch (err) {
+          showToast("⚠️ " + err.message, true);
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      document.getElementById("clearLogoBtn").addEventListener("click", () => {
+        workingCfg.logoWarung = "";
+        document.getElementById("cfgLogoWarung").value = "";
+        renderAdminLogoPreview();
+        markDirty();
+      });
+
+      document.getElementById("cfgGayaLogo").addEventListener("change", () => {
+        workingCfg.gayaLogo = document.getElementById("cfgGayaLogo").value;
+        renderAdminLogoPreview();
+        markDirty();
+      });
+
+      document.getElementById("cfgLogoWarung").addEventListener("input", () => {
+        const val = document.getElementById("cfgLogoWarung").value.trim();
+        workingCfg.logoWarung = val;
+        renderAdminLogoPreview();
+        markDirty();
+      });
 
       function showToast(msg, isError) {
         const el = document.getElementById("toastMsg");

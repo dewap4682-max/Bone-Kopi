@@ -141,10 +141,79 @@ html, body {
   box-shadow: 0 2px 8px rgba(18, 51, 102, 0.18);
 }
 
-/* Header Logo BONE | KOPI POJOK BIRU */
+/* Header Logo BONE | KOPI POJOK BIRU + Logo Sendiri (.JPG / .PNG) */
 .brand-header {
   text-align: center;
   padding: 6px 4px 10px;
+}
+
+.brand-identity-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.brand-logo-img {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid var(--navy);
+  background: #ffffff;
+  padding: 3px;
+  box-shadow: 0 6px 18px rgba(18, 51, 102, 0.16);
+  display: block;
+  cursor: pointer;
+}
+
+/* Gaya 2: Logo Kotak / Persegi Panjang Sudut Halus (Tanpa Terpotong) */
+.brand-header.logo-emblem_kotak .brand-logo-img {
+  width: auto;
+  height: auto;
+  max-width: min(220px, 72vw);
+  max-height: 102px;
+  border-radius: 14px;
+  object-fit: contain;
+  padding: 5px;
+}
+
+/* Gaya 3: Logo di Samping Kiri Nama Warung */
+.brand-header.logo-samping .brand-identity-wrap {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.brand-header.logo-samping .brand-logo-img {
+  width: 74px;
+  height: 74px;
+}
+.brand-header.logo-samping .brand-lockup {
+  margin-bottom: 0;
+}
+
+/* Gaya 4: Banner Logo .JPG Penuh (Menggantikan Tulisan BONE | KOPI) */
+.brand-header.logo-banner_penuh .brand-logo-img {
+  width: auto;
+  height: auto;
+  max-width: min(290px, 84vw);
+  max-height: 132px;
+  border-radius: 14px;
+  object-fit: contain;
+  border: 2px solid var(--blue-line);
+  padding: 6px 10px;
+}
+.brand-header.logo-banner_penuh .brand-lockup {
+  display: none;
 }
 
 .brand-lockup {
@@ -152,11 +221,11 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .brand-left {
-  font-size: 42px;
+  font-size: clamp(33px, 9.5vw, 44px);
   font-weight: 900;
   letter-spacing: 1.5px;
   color: var(--navy);
@@ -166,7 +235,7 @@ html, body {
 
 .brand-divider {
   width: 2px;
-  height: 46px;
+  height: 44px;
   background: var(--navy);
   opacity: 0.65;
 }
@@ -180,7 +249,7 @@ html, body {
 .brand-right-box {
   background: var(--navy);
   color: #ffffff;
-  font-size: 22px;
+  font-size: clamp(18px, 5.2vw, 23px);
   font-weight: 800;
   letter-spacing: 3px;
   padding: 3px 12px;
@@ -195,6 +264,7 @@ html, body {
   color: var(--navy);
   margin-top: 4px;
   text-transform: uppercase;
+  cursor: pointer;
 }
 
 .slogan-ribbon {
@@ -1491,20 +1561,339 @@ html, body {
 .secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .outline-btn { padding: 10px; border-radius: 999px; border: 1.5px solid var(--navy); background: #ffffff; color: var(--navy); font-weight: 700; font-size: 13px; cursor: pointer; }
 
-@media (max-width: 375px) {
-  .bubble-cat-title { font-size: 12.5px; }
-  .bubble-icon-orb { width: 44px; height: 48px; }
-  .sub-choice-bubble { width: 112px; height: 112px; }
+button, .category-bubble, .sub-choice-bubble, .delivery-card {
+  touch-action: manipulation;
 }
 
-@media (min-width: 560px) {
+.gps-pin-btn.has-gps {
+  background: #dcfce7;
+  border: 1.5px solid #22c55e;
+  color: #166534;
+}
+
+.front-dashboard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.promo-notice-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-list-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+.menu-list-grid .menu-section {
+  margin-bottom: 0;
+}
+
+/* ============================================================================
+ * RESPONSIVE MULTI-LAYAR: HP KECIL -> HP STANDAR -> TABLET -> LAPTOP & PC
+ * ============================================================================ */
+
+/* 1. HP Layar Kecil (<= 380px) */
+@media (max-width: 380px) {
   .app-shell {
-    margin: 18px auto;
-    min-height: calc(100vh - 36px);
+    padding: 8px 8px 104px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+  }
+  .porcelain-frame {
+    padding: 14px 10px 18px;
+  }
+  .top-bar {
+    gap: 6px;
+  }
+  .table-pill, .history-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .bubble-stage {
+    gap: 12px 10px;
+  }
+  .category-bubble {
+    padding: 12px 10px 11px;
+  }
+  .bubble-cat-title {
+    font-size: 12.2px;
+  }
+  .bubble-icon-orb {
+    width: 54px;
+    height: 54px;
+  }
+  .sub-choice-bubble {
+    width: 116px;
+    height: 116px;
+  }
+  .delivery-card {
+    flex-wrap: wrap;
+  }
+  .delivery-fee-pill {
+    margin-left: 52px;
+  }
+}
+
+/* 2. Layar Menengah / HP Landscape (>= 600px) */
+@media (min-width: 600px) {
+  .app-shell {
+    max-width: 660px;
+    margin: 16px auto;
+    min-height: calc(100vh - 32px);
     border-top: 5px solid var(--wood-dark);
     border-bottom: 5px solid var(--wood-dark);
-    border-radius: 12px;
+    border-radius: 16px;
+    padding: 16px 18px 114px;
   }
-  .modal-backdrop { align-items: center; padding: 16px; }
-  .modal-sheet { border-radius: 24px; }
+  .porcelain-frame {
+    padding: 20px 20px 26px;
+  }
+  .modal-backdrop {
+    align-items: center;
+    padding: 18px;
+  }
+  .modal-sheet {
+    border-radius: 24px;
+    max-width: 560px;
+  }
+}
+
+/* 3. Tablet / iPad (>= 768px) */
+@media (min-width: 768px) {
+  .app-shell {
+    width: calc(100% - 36px);
+    max-width: 940px;
+    padding: 20px 22px 118px;
+    border-radius: 20px;
+  }
+  .porcelain-frame {
+    padding: 24px 26px 30px;
+    border-radius: 18px;
+  }
+  .brand-logo-img {
+    width: 104px;
+    height: 104px;
+  }
+  .brand-header.logo-emblem_kotak .brand-logo-img {
+    max-width: 260px;
+    max-height: 116px;
+  }
+  .brand-header.logo-banner_penuh .brand-logo-img {
+    max-width: 340px;
+    max-height: 146px;
+  }
+
+  /* Antrean Live & Kartu Kurir tampil 2 kolom sejajar */
+  .front-dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.18fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+    margin: 10px 0 16px;
+  }
+  .front-dashboard-grid .live-order-board {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .promo-notice-stack {
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .promo-notice-stack .delivery-card,
+  .promo-notice-stack .cashier-notice {
+    margin: 0;
+    flex: 1;
+  }
+
+  /* Bar pencarian lebih lega */
+  .toolbar-row {
+    max-width: 720px;
+    margin: 0 auto 16px;
+  }
+
+  /* Gelembung Menu 3 Kolom Simetris */
+  .bubble-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 20px;
+    padding: 10px 6px 18px;
+  }
+  .bubble-wrap:nth-child(even) {
+    transform: none;
+  }
+  .bubble-wrap:nth-child(3n + 2) {
+    transform: translateY(10px);
+  }
+  .bubble-wrap.center-lone {
+    grid-column: auto;
+    transform: none;
+  }
+  .category-bubble {
+    max-width: 232px;
+  }
+  .bubble-icon-orb {
+    width: 76px;
+    height: 76px;
+  }
+
+  /* Mode Daftar jadi 2 Kolom Kartu Menu */
+  .menu-list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Modal Gelembung Varian & Checkout lebih luas di Tablet/Laptop */
+  .bubble-bloom-pod {
+    max-width: 600px;
+    padding: 24px 24px 26px;
+  }
+  .sub-choice-bubble {
+    width: 146px;
+    height: 146px;
+  }
+  .sub-bubble-photo {
+    width: 52px;
+    height: 52px;
+  }
+  .modal-sheet {
+    max-width: 600px;
+    padding: 22px 24px 26px;
+  }
+  .floating-cart {
+    max-width: 600px;
+    padding: 12px 18px 12px 20px;
+  }
+}
+
+/* 4. Laptop & Komputer Desktop (>= 1080px) */
+@media (min-width: 1080px) {
+  .app-shell {
+    width: min(94vw, 1180px);
+    max-width: 1180px;
+    margin: 24px auto;
+    padding: 24px 28px 124px;
+    border-width: 6px;
+    border-radius: 22px;
+  }
+  .porcelain-frame {
+    padding: 30px 36px 38px;
+    border-radius: 20px;
+  }
+  .top-bar {
+    margin-bottom: 16px;
+  }
+  .table-pill, .history-btn {
+    padding: 8px 16px;
+    font-size: 13.5px;
+  }
+  .brand-left {
+    font-size: 50px;
+  }
+  .brand-divider {
+    height: 52px;
+  }
+  .brand-right-box {
+    font-size: 25px;
+    padding: 4px 15px;
+  }
+  .brand-right-sub {
+    font-size: 11.5px;
+  }
+  .brand-logo-img {
+    width: 114px;
+    height: 114px;
+  }
+  .brand-header.logo-samping .brand-logo-img {
+    width: 88px;
+    height: 88px;
+  }
+  .brand-header.logo-banner_penuh .brand-logo-img {
+    max-width: 390px;
+    max-height: 160px;
+  }
+  .slogan-ribbon {
+    font-size: 15px;
+    padding: 5px 22px;
+  }
+
+  .front-dashboard-grid {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+    margin: 14px 0 20px;
+  }
+  .online-orders-feed {
+    max-height: 168px;
+  }
+  .delivery-card {
+    padding: 14px 18px;
+  }
+  .delivery-card-title {
+    font-size: 14.5px;
+  }
+  .delivery-card-sub {
+    font-size: 12.2px;
+  }
+
+  .bubble-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 28px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 8px 22px;
+  }
+  .bubble-stage.many-cats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 1080px;
+  }
+  .category-bubble {
+    max-width: 256px;
+    padding: 18px 16px 16px;
+  }
+  .bubble-icon-orb {
+    width: 88px;
+    height: 88px;
+    margin-bottom: 8px;
+  }
+  .bubble-cat-title {
+    font-size: 15.5px;
+  }
+  .bubble-mini-preview {
+    font-size: 11.5px;
+  }
+  .bubble-price-tag {
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+
+  .bubble-bloom-pod {
+    max-width: 660px;
+  }
+  .modal-sheet {
+    max-width: 640px;
+  }
+  .floating-cart {
+    max-width: 660px;
+    bottom: 18px;
+  }
+  .floating-cart:hover {
+    transform: translate(-50%, -2px);
+  }
+  .floating-cart.hidden:hover {
+    transform: translate(-50%, 140%);
+  }
+}
+
+/* 5. Monitor Lebar (>= 1360px) */
+@media (min-width: 1360px) {
+  .app-shell {
+    max-width: 1260px;
+  }
+  .menu-list-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

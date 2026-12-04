@@ -227,17 +227,31 @@
         const count = Math.min(60, Math.max(1, Number(tableCountInput.value) || 12));
         const list = [];
 
-        // Tambahkan 1 QR Umum Kasir / Bungkus + QR Meja 1..N
+        // Tambahkan 1 QR Bungkus + 1 QR Pesan Antar (Kurir) + QR Meja 1..N
         list.push({
           badge: "PESAN BUNGKUS / TAKEAWAY",
-          url: `${base}?meja=Bungkus`
+          url: `${base}?meja=Bungkus`,
+          steps: "1. Scan QR pakai Kamera HP<br/>2. Pilih Menu & Kirim Struk .JPG<br/>3. Bayar di Kasir Sebelum Dibuatkan"
         });
+        if (CFG.aktifDelivery !== false && String(CFG.aktifDelivery || "").toLowerCase() !== "tidak") {
+          list.push({
+            badge: "🛵 PESAN ANTAR (MAKS 1 KM)",
+            url: `${base}?meja=antar`,
+            steps: "1. Scan QR dari Rumah / Kos<br/>2. Pilih Menu & Isi Alamat Antar<br/>3. Kirim Struk .JPG ke WA Kasir"
+          });
+        }
         for (let i = 1; i <= count; i++) {
           list.push({
             badge: `MEJA ${i}`,
-            url: `${base}?meja=${i}`
+            url: `${base}?meja=${i}`,
+            steps: "1. Scan QR pakai Kamera HP<br/>2. Pilih Menu & Kirim Struk .JPG<br/>3. Bayar di Kasir Sebelum Dibuatkan"
           });
         }
+
+        const logoUrl = String(CFG.logoWarung || "").trim();
+        const logoHtml = logoUrl
+          ? `<img src="${logoUrl.replace(/"/g, "&quot;")}" alt="Logo" onerror="this.style.display='none'" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #123366;margin:0 auto 4px;display:block;background:#fff;" />`
+          : "";
 
         grid.innerHTML = list
           .map((entry) => {
@@ -249,15 +263,12 @@
             }
             return `
               <div class="qr-card">
+                ${logoHtml}
                 <div class="qr-brand">${CFG.namaUtama || "BONE KOPI"}</div>
                 <div class="qr-sub">${CFG.subJudul || "POJOK BIRU"}</div>
                 <div class="qr-table-badge">${entry.badge}</div>
                 <div class="qr-box">${qrSvg}</div>
-                <div class="qr-steps">
-                  1. Scan QR pakai Kamera HP<br/>
-                  2. Pilih Menu & Kirim WA Kasir<br/>
-                  3. Bayar di Kasir Sebelum Dibuatkan
-                </div>
+                <div class="qr-steps">${entry.steps}</div>
                 <div class="qr-url-preview">${entry.url}</div>
               </div>
             `;
@@ -267,6 +278,22 @@
 
       document.getElementById("generateBtn").addEventListener("click", renderCards);
       renderCards();
+
+      // Sinkron otomatis logo & info dari Google Sheet
+      const scriptUrl = (CFG.googleScriptUrl || "").trim();
+      if (scriptUrl) {
+        const sep = scriptUrl.includes("?") ? "&" : "?";
+        fetch(`${scriptUrl}${sep}action=getMenu&t=${Date.now()}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d && d.ok && d.infoWarung) {
+              Object.assign(CFG, d.infoWarung);
+              if (CFG.jumlahMeja) tableCountInput.value = CFG.jumlahMeja;
+              renderCards();
+            }
+          })
+          .catch(() => {});
+      }
     })();
   </script>
 </body>

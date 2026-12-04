@@ -13,6 +13,8 @@ window.WARUNG_CONFIG = {
   "googleScriptUrl": "https://script.google.com/macros/s/AKfycby5C8pEgWTalMyQi1StFkFIZzcrzzsWRU9TV766TJIrEw0sW3ds4RICtx4H7dwCV_Wi/exec",
   "awalanNota": "",
   "jumlahMeja": 12,
+  "logoWarung": "",
+  "gayaLogo": "emblem_bulat",
   "izinkanBungkus": true,
   "aktifDelivery": true,
   "ongkirKurir": 5000,

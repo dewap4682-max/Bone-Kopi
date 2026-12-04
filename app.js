@@ -35,6 +35,8 @@
     customerPhone: localStorage.getItem("warung_hp_pelanggan") || "",
     deliveryAddress: localStorage.getItem("warung_alamat_antar") || "",
     gpsMapsUrl: "",
+    resolvedLogoUrl: "",
+    autoLogoChecked: false,
     receipts: loadSavedReceipts(),
     storeStatus: { state: "open", isHoliday: false, isOpen: true },
     liveQueue: {
@@ -129,8 +131,30 @@
   // ==========================================================================
   // EVALUASI JAM BUKA (17.30 - 12.00 MALAM, SENIN-SABTU) & HARI LIBUR
   // ==========================================================================
+  function normalizeSheetTimeStr(val, fallback) {
+    const s = String(val ?? "").trim();
+    const mSimple = s.match(/^(\d{1,2})[:.](\d{2})/);
+    if (mSimple && !/^1899-/.test(s)) {
+      return String(Number(mSimple[1])).padStart(2, "0") + ":" + mSimple[2];
+    }
+    // Jika Google Sheet mengembalikan format tanggal epoch 1899-12-30T...Z untuk sel jam
+    if (/^1899-12-/.test(s)) {
+      const ms = Date.parse(s);
+      if (!isNaN(ms)) {
+        const sec = new Date(ms).getUTCSeconds();
+        let offsetSec = 7 * 3600;
+        if (sec === 56) offsetSec = 6 * 3600 + 42 * 60 + 4;
+        else if (sec === 48) offsetSec = 7 * 3600 + 7 * 60 + 12;
+        const d = new Date(ms + offsetSec * 1000);
+        return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+      }
+    }
+    return fallback;
+  }
+
   function parseTimeMins(str, isCloseTime, openMinsRef) {
-    const clean = String(str || "").trim().replace(".", ":");
+    const fallback = isCloseTime ? "00:00" : "17:30";
+    const clean = normalizeSheetTimeStr(str, fallback);
     const parts = clean.split(":");
     const hh = Number(parts[0] || 0);
     const mm = Number(parts[1] || 0);
@@ -447,6 +471,52 @@
     if (boxSub) boxSub.textContent = CFG.infoBayarKurir || "Bisa bayar QRIS via WA Kasir atau Tunai ke kurir saat tiba.";
   }
 
+  function renderBrandLogoUI() {
+    const headerEl = document.getElementById("brandHeader");
+    const logoWrap = document.getElementById("brandLogoWrap");
+    const logoImg = document.getElementById("brandLogoImg");
+    const lockupEl = document.getElementById("brandLockup");
+    if (!headerEl || !logoWrap || !logoImg) return;
+
+    const styleMode = String(CFG.gayaLogo || "emblem_bulat").trim();
+    headerEl.classList.remove("logo-emblem_bulat", "logo-emblem_kotak", "logo-samping", "logo-banner_penuh");
+    headerEl.classList.add("logo-" + styleMode);
+
+    const configuredLogo = String(CFG.logoWarung || "").trim();
+    const activeLogo = configuredLogo || state.resolvedLogoUrl || "";
+
+    if (activeLogo) {
+      state.resolvedLogoUrl = activeLogo;
+      logoWrap.style.display = "inline-flex";
+      if (logoImg.getAttribute("src") !== activeLogo) {
+        logoImg.src = activeLogo;
+      }
+      logoImg.alt = (CFG.namaUtama || "Logo Warung") + (CFG.subJudul ? " " + CFG.subJudul : "");
+      logoImg.onerror = () => {
+        logoWrap.style.display = "none";
+        headerEl.classList.remove("logo-banner_penuh");
+        if (lockupEl) lockupEl.style.display = "";
+        if (!configuredLogo) state.resolvedLogoUrl = "";
+      };
+    } else {
+      logoWrap.style.display = "none";
+      headerEl.classList.remove("logo-banner_penuh");
+      // Deteksi otomatis file logo.jpg di folder utama GitHub bila pengguna mengunggah logo.jpg langsung
+      if (!state.autoLogoChecked) {
+        state.autoLogoChecked = true;
+        const probe = new Image();
+        probe.onload = () => {
+          if (!String(CFG.logoWarung || "").trim() && probe.naturalWidth > 0) {
+            state.resolvedLogoUrl = "logo.jpg";
+            renderBrandLogoUI();
+          }
+        };
+        probe.onerror = () => {};
+        probe.src = "logo.jpg";
+      }
+    }
+  }
+
   function initHeaderAndTable() {
     const parts = (CFG.namaUtama || "BONE KOPI").trim().split(/\s+/);
     if (parts.length >= 2) {
@@ -458,10 +528,13 @@
     }
     document.getElementById("brandSub").textContent = CFG.subJudul || "";
     document.getElementById("brandSlogan").textContent = CFG.slogan || "";
+    const sloganWrap = document.getElementById("brandSloganWrap");
+    if (sloganWrap) sloganWrap.style.display = CFG.slogan ? "block" : "none";
     document.getElementById("cashierNoticeText").textContent = CFG.pesanBayarKasir || "";
     document.getElementById("warungSubInfo").textContent =
       `Buka ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00"} • ` + (CFG.metodeBayarInfo || "");
     document.title = `${CFG.namaUtama} - ${CFG.subJudul} | Menu Gelembung QR`;
+    renderBrandLogoUI();
 
     const tableSelect = document.getElementById("customerTableSelect");
     let optsHtml = `<option value="">-- Pilih Nomor Meja --</option>`;
@@ -599,7 +672,7 @@
       })
       .join("");
 
-    container.innerHTML = `<div class="bubble-stage">${bubblesHtml}</div>`;
+    container.innerHTML = `<div class="bubble-stage ${cats.length >= 7 ? "many-cats" : ""}">${bubblesHtml}</div>`;
 
     container.querySelectorAll("[data-open-bubble]").forEach((el) => {
       el.addEventListener("click", () => {
@@ -775,7 +848,9 @@
         </section>`;
     });
 
-    container.innerHTML = html || `<div style="text-align:center;padding:28px;color:var(--muted);">Menu tidak ditemukan.</div>`;
+    container.innerHTML = html
+      ? `<div class="menu-list-grid">${html}</div>`
+      : `<div style="text-align:center;padding:28px;color:var(--muted);">Menu tidak ditemukan.</div>`;
     bindSubBubbleClicks(container);
   }
 
@@ -1440,9 +1515,49 @@
     const noteBoxH = noteLines.length > 0 ? noteLines.length * 24 + 26 : 0;
     const extraDelivMetaH = receipt.isDelivery ? 32 + Math.max(1, addrLines.length) * 23 + 10 : 0;
 
+    // Muat gambar logo warung (.JPG / .PNG) bila ada, dengan pengecekan aman CORS
+    let loadedLogoImg = null;
+    const logoSrcToTry = String(CFG.logoWarung || state.resolvedLogoUrl || "").trim();
+    if (logoSrcToTry) {
+      loadedLogoImg = await new Promise((resolve) => {
+        const img = new Image();
+        let settled = false;
+        const finish = (val) => {
+          if (!settled) {
+            settled = true;
+            resolve(val);
+          }
+        };
+        const timer = setTimeout(() => finish(null), 2200);
+        if (/^https?:\/\//i.test(logoSrcToTry)) {
+          img.crossOrigin = "anonymous";
+        }
+        img.onload = () => {
+          clearTimeout(timer);
+          try {
+            const tc = document.createElement("canvas");
+            tc.width = 4;
+            tc.height = 4;
+            tc.getContext("2d").drawImage(img, 0, 0, 4, 4);
+            tc.toDataURL("image/jpeg", 0.5);
+            finish(img);
+          } catch (e) {
+            finish(null);
+          }
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          finish(null);
+        };
+        img.src = logoSrcToTry;
+      });
+    }
+
+    const logoHeaderExtraH = loadedLogoImg ? 98 : 0;
+
     // Total tinggi dinamis
     const CARD_Y = 30;
-    const CARD_H = 445 + extraDelivMetaH + itemsTotalH + noteBoxH + 215;
+    const CARD_H = 445 + logoHeaderExtraH + extraDelivMetaH + itemsTotalH + noteBoxH + 215;
     const H = CARD_Y + CARD_H + 30;
 
     const canvas = document.createElement("canvas");
@@ -1475,8 +1590,41 @@
     ctx.strokeStyle = "#9bb5d6";
     ctx.stroke();
 
-    // 3. Header Brand BONE KOPI | POJOK BIRU
-    let curY = CARD_Y + 56;
+    // 3. Header Brand + Logo .JPG Warung (jika ada)
+    let curY = CARD_Y + 34;
+    if (loadedLogoImg) {
+      const styleMode = String(CFG.gayaLogo || "emblem_bulat").trim();
+      if (styleMode === "emblem_bulat") {
+        const r = 42;
+        const cx = W / 2;
+        const cy = curY + r;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        const scale = Math.max((r * 2) / loadedLogoImg.naturalWidth, (r * 2) / loadedLogoImg.naturalHeight);
+        const dw = loadedLogoImg.naturalWidth * scale;
+        const dh = loadedLogoImg.naturalHeight * scale;
+        ctx.drawImage(loadedLogoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#123366";
+        ctx.stroke();
+      } else {
+        const maxW = 220;
+        const maxH = 82;
+        const ratio = Math.min(maxW / loadedLogoImg.naturalWidth, maxH / loadedLogoImg.naturalHeight);
+        const dw = loadedLogoImg.naturalWidth * ratio;
+        const dh = loadedLogoImg.naturalHeight * ratio;
+        ctx.drawImage(loadedLogoImg, W / 2 - dw / 2, curY + (maxH - dh) / 2, dw, dh);
+      }
+      curY += 120;
+    } else {
+      curY = CARD_Y + 56;
+    }
     ctx.textAlign = "center";
     ctx.fillStyle = "#123366";
     ctx.font = "900 40px 'Arial Black', Impact, Arial, sans-serif";
@@ -2043,21 +2191,22 @@
       });
     });
 
-    // Jalan pintas tersembunyi khusus Pemilik Warung: ketuk tulisan Sub-Judul ("POJOK BIRU") 5x cepat
+    // Jalan pintas tersembunyi khusus Pemilik Warung: ketuk Sub-Judul ("POJOK BIRU") atau Gambar Logo 5x cepat
     let secretTapCount = 0;
     let secretTapTimer = null;
+    const handleSecretTap = () => {
+      secretTapCount++;
+      clearTimeout(secretTapTimer);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        window.location.href = "admin.html";
+      }
+    };
     const subLogoEl = document.getElementById("brandSub");
-    if (subLogoEl) {
-      subLogoEl.addEventListener("click", () => {
-        secretTapCount++;
-        clearTimeout(secretTapTimer);
-        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
-        if (secretTapCount >= 5) {
-          secretTapCount = 0;
-          window.location.href = "admin.html";
-        }
-      });
-    }
+    const imgLogoEl = document.getElementById("brandLogoImg");
+    if (subLogoEl) subLogoEl.addEventListener("click", handleSecretTap);
+    if (imgLogoEl) imgLogoEl.addEventListener("click", handleSecretTap);
 
     // Pembaruan status antrean & jam buka otomatis setiap 20 detik
     setInterval(() => {

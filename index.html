@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BONE KOPI - Pojok Biru | Menu Gelembung QR</title>
   <meta name="description" content="Scan QR Menu Digital, sentuh gelembung menu, pilih varian, dapatkan Nomor Nota Urut & bayar langsung di kasir." />
   <link rel="stylesheet" href="styles.css" />
@@ -45,17 +45,22 @@
         <path d="M2 30V2h28M8 22V8h14M2 14h12V2" />
       </svg>
 
-      <!-- Header Identitas Warung -->
-      <header class="brand-header">
-        <div class="brand-lockup">
-          <div class="brand-left" id="brandMain">BONE</div>
-          <div class="brand-divider"></div>
-          <div class="brand-right">
-            <div class="brand-right-box" id="brandBox">KOPI</div>
-            <div class="brand-right-sub" id="brandSub">POJOK BIRU</div>
+      <!-- Header Identitas Warung & Logo Sendiri (.JPG / .PNG) -->
+      <header class="brand-header" id="brandHeader">
+        <div class="brand-identity-wrap" id="brandIdentityWrap">
+          <div class="brand-logo-wrap" id="brandLogoWrap" style="display:none;">
+            <img id="brandLogoImg" src="" alt="Logo Warung" class="brand-logo-img" />
+          </div>
+          <div class="brand-lockup" id="brandLockup">
+            <div class="brand-left" id="brandMain">BONE</div>
+            <div class="brand-divider"></div>
+            <div class="brand-right">
+              <div class="brand-right-box" id="brandBox">KOPI</div>
+              <div class="brand-right-sub" id="brandSub">POJOK BIRU</div>
+            </div>
           </div>
         </div>
-        <div>
+        <div id="brandSloganWrap">
           <span class="slogan-ribbon" id="brandSlogan">Semua Akan Kembali Ke Kopi Tubruk</span>
         </div>
         <!-- Lencana Jam Operasional (Senin-Sabtu 17.30 - 12.00) -->
@@ -74,52 +79,58 @@
         <p class="holiday-alert-sub" id="holidayAlertSub">Kami buka kembali Senin – Sabtu pukul 17.30 – 12.00 malam.</p>
       </div>
 
-      <!-- Papan Live: Nomor Pesanan Sedang Dikerjakan & Daftar Pesanan Online -->
-      <section class="live-order-board" id="liveOrderBoard">
-        <div class="live-board-top">
-          <div class="live-board-heading">
-            <span class="live-pulse-dot"></span>
-            <span>Pantauan Pesanan Online Live</span>
+      <!-- Grid Responsif Atas: Di HP tersusun ke bawah, di Laptop/Tablet tampil 2 kolom sejajar -->
+      <div class="front-dashboard-grid">
+        <!-- Papan Live: Nomor Pesanan Sedang Dikerjakan & Daftar Pesanan Online -->
+        <section class="live-order-board" id="liveOrderBoard">
+          <div class="live-board-top">
+            <div class="live-board-heading">
+              <span class="live-pulse-dot"></span>
+              <span>Pantauan Pesanan Online Live</span>
+            </div>
+            <button type="button" class="live-refresh-btn" id="refreshQueueBtn">🔄 Segarkan</button>
           </div>
-          <button type="button" class="live-refresh-btn" id="refreshQueueBtn">🔄 Segarkan</button>
-        </div>
 
-        <div class="serving-grid">
-          <div class="serving-box highlight-cooking">
-            <div class="serving-box-lbl">👨‍🍳 Sedang Dikerjakan</div>
-            <div class="serving-numbers empty" id="liveCookingNumbers">Belum ada</div>
+          <div class="serving-grid">
+            <div class="serving-box highlight-cooking">
+              <div class="serving-box-lbl">👨‍🍳 Sedang Dikerjakan</div>
+              <div class="serving-numbers empty" id="liveCookingNumbers">Belum ada</div>
+            </div>
+            <div class="serving-box">
+              <div class="serving-box-lbl">📱 Pesanan Online Hari Ini</div>
+              <div class="serving-count-num" id="liveOnlineCount">0 Pesanan</div>
+            </div>
           </div>
-          <div class="serving-box">
-            <div class="serving-box-lbl">📱 Pesanan Online Hari Ini</div>
-            <div class="serving-count-num" id="liveOnlineCount">0 Pesanan</div>
-          </div>
-        </div>
 
-        <div class="online-orders-feed" id="liveOnlineFeed">
-          <div style="text-align:center; font-size:11.5px; color:var(--muted); padding:4px 0;">
-            Memuat status antrean pesanan hari ini...
+          <div class="online-orders-feed" id="liveOnlineFeed">
+            <div style="text-align:center; font-size:11.5px; color:var(--muted); padding:4px 0;">
+              Memuat status antrean pesanan hari ini...
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Kartu Layanan Pengantaran / Kurir (Maksimal 1 KM • Jasa Kurir Rp 5.000) -->
-      <div class="delivery-card" id="deliveryPromoCard" role="button" tabindex="0">
-        <div class="delivery-card-left">
-          <div class="delivery-scooter-orb">🛵</div>
-          <div>
-            <div class="delivery-card-title" id="deliveryCardTitle">Layanan Pengantaran (Maksimal 1 KM)</div>
-            <div class="delivery-card-sub" id="deliveryCardSub">Bisa diantar ke rumah/kos sekitar • Jasa Kurir Rp 5.000</div>
+        <!-- Kolom Kanan (Desktop) / Bawah (HP): Kartu Pengantaran + Info Kasir -->
+        <div class="promo-notice-stack">
+          <!-- Kartu Layanan Pengantaran / Kurir (Maksimal 1 KM • Jasa Kurir Rp 5.000) -->
+          <div class="delivery-card" id="deliveryPromoCard" role="button" tabindex="0">
+            <div class="delivery-card-left">
+              <div class="delivery-scooter-orb">🛵</div>
+              <div>
+                <div class="delivery-card-title" id="deliveryCardTitle">Layanan Pengantaran (Maksimal 1 KM)</div>
+                <div class="delivery-card-sub" id="deliveryCardSub">Bisa diantar ke rumah/kos sekitar • Jasa Kurir Rp 5.000</div>
+              </div>
+            </div>
+            <span class="delivery-fee-pill" id="deliveryCardBadge">Pilih Antar</span>
           </div>
-        </div>
-        <span class="delivery-fee-pill" id="deliveryCardBadge">Pilih Antar</span>
-      </div>
 
-      <!-- Info Pembayaran di Kasir -->
-      <div class="cashier-notice">
-        <span style="font-size: 19px; line-height: 1;">💡</span>
-        <div>
-          <strong>Cara Pesan Cepat:</strong>
-          <span id="cashierNoticeText">Sentuh gelembung menu → Pilih varian → Kirim Nota ke WA Kasir & langsung bayar di kasir.</span>
+          <!-- Info Pembayaran di Kasir -->
+          <div class="cashier-notice">
+            <span style="font-size: 19px; line-height: 1;">💡</span>
+            <div>
+              <strong>Cara Pesan Cepat:</strong>
+              <span id="cashierNoticeText">Sentuh gelembung menu → Pilih varian → Kirim Nota ke WA Kasir & langsung bayar di kasir.</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -241,6 +252,7 @@
           <label for="deliveryAddressInput">Alamat Lengkap & Patokan (Maks. 1 KM) *</label>
           <textarea id="deliveryAddressInput" rows="2" placeholder="Contoh: Kos Biru Kamar 3, Jl. Melati No. 8 (Depan Masjid)..."></textarea>
           <button type="button" class="gps-pin-btn" id="shareGpsBtn">📍 Lampirkan Titik Lokasi GPS Saya (Opsional)</button>
+          <div id="gpsStatusText" style="display:none; font-size:11.5px; font-weight:700; color:#15803d; margin-top:5px;"></div>
         </div>
       </div>
 
