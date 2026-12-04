@@ -58,7 +58,49 @@
         <div>
           <span class="slogan-ribbon" id="brandSlogan">Semua Akan Kembali Ke Kopi Tubruk</span>
         </div>
+        <!-- Lencana Jam Operasional (Senin-Sabtu 17.30 - 12.00) -->
+        <div class="hours-bar-wrap">
+          <div class="hours-status-pill" id="storeHoursPill">
+            <span class="status-dot"></span>
+            <span id="storeHoursText">Senin – Sabtu • 17.30 – 12.00</span>
+          </div>
+        </div>
       </header>
+
+      <!-- Spanduk Pengumuman Saat Hari Libur -->
+      <div class="holiday-alert-card" id="holidayAlertCard" style="display:none;">
+        <div class="holiday-alert-icon">☕🌙</div>
+        <h2 class="holiday-alert-title" id="holidayAlertTitle">Mohon maaf Bone Kopi hari ini libur.</h2>
+        <p class="holiday-alert-sub" id="holidayAlertSub">Kami buka kembali Senin – Sabtu pukul 17.30 – 12.00 malam.</p>
+      </div>
+
+      <!-- Papan Live: Nomor Pesanan Sedang Dikerjakan & Daftar Pesanan Online -->
+      <section class="live-order-board" id="liveOrderBoard">
+        <div class="live-board-top">
+          <div class="live-board-heading">
+            <span class="live-pulse-dot"></span>
+            <span>Pantauan Pesanan Online Live</span>
+          </div>
+          <button type="button" class="live-refresh-btn" id="refreshQueueBtn">🔄 Segarkan</button>
+        </div>
+
+        <div class="serving-grid">
+          <div class="serving-box highlight-cooking">
+            <div class="serving-box-lbl">👨‍🍳 Sedang Dikerjakan</div>
+            <div class="serving-numbers empty" id="liveCookingNumbers">Belum ada</div>
+          </div>
+          <div class="serving-box">
+            <div class="serving-box-lbl">📱 Pesanan Online Hari Ini</div>
+            <div class="serving-count-num" id="liveOnlineCount">0 Pesanan</div>
+          </div>
+        </div>
+
+        <div class="online-orders-feed" id="liveOnlineFeed">
+          <div style="text-align:center; font-size:11.5px; color:var(--muted); padding:4px 0;">
+            Memuat status antrean pesanan hari ini...
+          </div>
+        </div>
+      </section>
 
       <!-- Info Pembayaran di Kasir -->
       <div class="cashier-notice">

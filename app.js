@@ -1,9 +1,10 @@
 /**
- * Aplikasi Menu Gelembung Estetik & Pemesanan QR Warung
- * (Siap GitHub Pages + Google Sheet Nomor Urut + Admin Visual)
+ * Aplikasi Menu Gelembung Estetik, Jam Buka Otomatis & Papan Antrean Online Live
+ * BONE KOPI - POJOK BIRU
  */
 (function () {
   const CUSTOM_CFG_KEY = "warung_custom_config_v1";
+  const PRESET_PHOTOS = window.WARUNG_PRESET_PHOTOS || {};
   const CFG = loadActiveConfig();
 
   function loadActiveConfig() {
@@ -13,7 +14,7 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.kategoriMenu)) {
-          if (!parsed.googleScriptUrl && base.googleScriptUrl) {
+          if (base.googleScriptUrl && (!parsed.googleScriptUrl || !parsed.googleScriptUrl.includes("/exec"))) {
             parsed.googleScriptUrl = base.googleScriptUrl;
           }
           return Object.assign(base, parsed);
@@ -23,19 +24,26 @@
     return base;
   }
 
-  // State Aplikasi
   const state = {
-    viewMode: "bubble", // "bubble" | "list"
+    viewMode: "bubble",
     openedBubbleKatId: null,
     searchQuery: "",
-    cart: [], // { key, itemId, namaLengkap, hargaSatuan, qty, detailOpsi }
+    cart: [],
     orderType: "dinein",
     selectedTable: "",
     customerName: localStorage.getItem("warung_nama_pelanggan") || "",
-    receipts: loadSavedReceipts()
+    receipts: loadSavedReceipts(),
+    storeStatus: { state: "open", isHoliday: false, isOpen: true },
+    liveQueue: {
+      sedangDikerjakan: [],
+      siapDisajikan: [],
+      menunggu: [],
+      ordersToday: [],
+      totalOnlineToday: 0
+    }
   };
 
-  // Ilustrasi SVG Bergaya Tinta Biru Klasik (Sesuai Poster Bone Kopi Pojok Biru)
+  // Ilustrasi SVG Cadangan (bila Admin memilih mode tanpa foto)
   const ILLUSTRATIONS = {
     tubruk: `
       <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -70,23 +78,16 @@
         <path d="M16 18H48L44 66C43.7 68.5 41.6 70 39 70H25C22.4 70 20.3 68.5 20 66L16 18Z" fill="#fcfaf5" stroke="#123366" stroke-width="2.3"/>
         <path d="M18 27H46L44.2 50C38 53 26 48 19.6 52L18 27Z" fill="#8b5a2b" fill-opacity="0.82"/>
         <path d="M19.6 50C26 47 38 52 44.2 49L43 66H21L19.6 50Z" fill="#f3e6cf"/>
-        <rect x="22" y="29" width="8" height="8" rx="1.8" fill="#ffffff" fill-opacity="0.82" stroke="#123366" stroke-width="1.3"/>
-        <rect x="33" y="33" width="8" height="8" rx="1.8" fill="#ffffff" fill-opacity="0.82" stroke="#123366" stroke-width="1.3"/>
       </svg>`,
     wedang: `
       <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M25 16C25 12 29 10 29 6M36 17C36 13 40 11 40 7" stroke="#1e4d8c" stroke-width="2" stroke-linecap="round"/>
         <path d="M14 36H50C49 54 41 64 32 64C23 64 15 54 14 36Z" fill="#e8f0fb" stroke="#123366" stroke-width="2.3"/>
         <path d="M17 42H47C45.5 54 39.5 61 32 61C24.5 61 18.5 54 17 42Z" fill="#7c2d12" fill-opacity="0.85"/>
-        <path d="M20 26L30 42" stroke="#784722" stroke-width="4" stroke-linecap="round"/>
-        <path d="M36 35C39 27 46 25 49 28C47 34 41 37 36 35Z" fill="#2f6f4e" stroke="#123366" stroke-width="1.5"/>
-        <line x1="20" y1="67" x2="44" y2="67" stroke="#123366" stroke-width="2.5" stroke-linecap="round"/>
       </svg>`,
     makanan: `
       <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="32" cy="48" rx="22" ry="11" fill="#edf3fb" stroke="#123366" stroke-width="2.3"/>
         <path d="M18 45C20 33 44 33 46 45" fill="#eab308" fill-opacity="0.45" stroke="#123366" stroke-width="2.2"/>
-        <path d="M26 24C26 20 29 18 29 14M35 24C35 20 38 18 38 14" stroke="#1e4d8c" stroke-width="2" stroke-linecap="round"/>
       </svg>`
   };
 
@@ -94,6 +95,231 @@
     <svg class="bean-bullet" viewBox="0 0 16 16" fill="currentColor">
       <path d="M11.8 2.2C8.9.8 4.8 2.2 2.9 5.5 1 8.8 1.9 12.6 4.7 13.9c2.9 1.4 7-.1 8.9-3.4 1.9-3.3 1.1-7-1.8-8.3zm-1.1 1.3c-.4 2.5-1.6 4.2-3.4 5.5-1.7 1.2-2.8 2.4-3.2 4-.8-.9-1.1-2.4-.6-4.1.8-2.9 3.9-5.4 7.2-5.4z"/>
     </svg>`;
+
+  // Resolusi Gambar Estetik untuk Gelembung Kategori maupun Gelembung Pilihan
+  function resolveAestheticPhoto(explicitVal, nameHint, iconHint) {
+    const raw = String(explicitVal || "").trim();
+    if (raw === "none") return "";
+    if (raw && PRESET_PHOTOS[raw]) return PRESET_PHOTOS[raw];
+    if (raw && (raw.startsWith("http") || raw.startsWith("data:image/") || raw.startsWith("images/"))) {
+      return raw;
+    }
+
+    // Otomatis cocokkan gambar estetik bawaan bila kolom foto di Google Sheet masih kosong
+    const lower = String(nameHint || "").toLowerCase();
+    const ic = String(iconHint || "").toLowerCase();
+    if (lower.includes("mendoan")) return PRESET_PHOTOS["preset:tempe-mendoan"] || "";
+    if (lower.includes("pisang")) return PRESET_PHOTOS["preset:pisang-goreng"] || "";
+    if (lower.includes("mie")) return PRESET_PHOTOS["preset:mie-goreng"] || "";
+    if (lower.includes("nasi")) return PRESET_PHOTOS["preset:nasi-goreng"] || "";
+    if (lower.includes("wedang")) return PRESET_PHOTOS["preset:wedang-uwuh"] || "";
+    if (lower.includes("kopi susu") || ic === "eskopsus") return PRESET_PHOTOS["preset:es-kopi-susu"] || "";
+    if (lower.includes("es kopi") || (lower === "es" && ic === "v60")) return PRESET_PHOTOS["preset:es-kopi-hitam"] || "";
+    if (lower.includes("vietnam") || ic === "vdrip") return PRESET_PHOTOS["preset:vietnam-drip"] || "";
+    if (lower.includes("v60") || ic === "v60") return PRESET_PHOTOS["preset:v60-arabika"] || "";
+    if (lower.includes("tubruk") || ic === "tubruk") return PRESET_PHOTOS["preset:kopi-tubruk"] || "";
+    if (ic === "wedang") return PRESET_PHOTOS["preset:wedang-uwuh"] || "";
+    if (ic === "makanan") return PRESET_PHOTOS["preset:tempe-mendoan"] || "";
+    return PRESET_PHOTOS["preset:kopi-tubruk"] || "";
+  }
+
+  // ==========================================================================
+  // EVALUASI JAM BUKA (17.30 - 12.00 MALAM, SENIN-SABTU) & HARI LIBUR
+  // ==========================================================================
+  function parseTimeMins(str, isCloseTime, openMinsRef) {
+    const clean = String(str || "").trim().replace(".", ":");
+    const parts = clean.split(":");
+    const hh = Number(parts[0] || 0);
+    const mm = Number(parts[1] || 0);
+    let mins = hh * 60 + mm;
+
+    // Jika jam tutup ditulis "00:00", "24:00", atau "12:00" (padahal buka sore >= 14:00) -> 24:00 tengah malam (1440)
+    if (isCloseTime) {
+      if (mins === 0 || hh === 24 || (hh === 12 && mm === 0 && openMinsRef >= 14 * 60)) {
+        return 1440;
+      }
+    }
+    return mins;
+  }
+
+  function evaluateStoreStatus() {
+    const mode = String(CFG.modeToko || "auto").toLowerCase();
+    const holidayMsg = CFG.pesanLibur || "Mohon maaf Bone Kopi hari ini libur.";
+    const scheduleLabel = CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00";
+
+    if (mode === "libur") {
+      return { state: "holiday", isHoliday: true, isOpen: false, message: holidayMsg, scheduleLabel };
+    }
+    if (mode === "buka") {
+      return { state: "open", isHoliday: false, isOpen: true, message: "", scheduleLabel };
+    }
+
+    // Mode Otomatis mengikuti jadwal Hari & Jam WIB/Lokal
+    const openDaysStr = CFG.hariBuka !== undefined ? String(CFG.hariBuka) : "1,2,3,4,5,6";
+    const openDays = openDaysStr
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s !== "")
+      .map(Number);
+
+    const now = new Date();
+    const todayDay = now.getDay(); // 0 = Minggu, 1 = Senin ... 6 = Sabtu
+    const yesterdayDay = (todayDay + 6) % 7;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    const openMins = parseTimeMins(CFG.jamBuka || "17:30", false, 0);
+    const closeMins = parseTimeMins(CFG.jamTutup || "00:00", true, openMins);
+
+    // Cek apabila jam tutup lewat tengah malam (misal 17:30 - 01:00 dini hari)
+    if (closeMins < openMins && nowMins < closeMins && openDays.includes(yesterdayDay)) {
+      return { state: "open", isHoliday: false, isOpen: true, message: "", scheduleLabel };
+    }
+
+    // Jika hari ini tidak termasuk hari buka (contoh: Hari Minggu) -> LIBUR!
+    if (!openDays.includes(todayDay)) {
+      return { state: "holiday", isHoliday: true, isOpen: false, message: holidayMsg, scheduleLabel };
+    }
+
+    // Hari buka (Senin - Sabtu): cek jam operasional (17:30 s/d 24:00)
+    const isWithinHours =
+      closeMins > openMins
+        ? nowMins >= openMins && nowMins < closeMins
+        : nowMins >= openMins || nowMins < closeMins;
+
+    if (isWithinHours) {
+      return { state: "open", isHoliday: false, isOpen: true, message: "", scheduleLabel };
+    }
+    return { state: "closed_hours", isHoliday: false, isOpen: false, message: "", scheduleLabel };
+  }
+
+  function renderStoreStatusUI() {
+    state.storeStatus = evaluateStoreStatus();
+    const pillEl = document.getElementById("storeHoursPill");
+    const textEl = document.getElementById("storeHoursText");
+    const holidayCard = document.getElementById("holidayAlertCard");
+    const holidayTitle = document.getElementById("holidayAlertTitle");
+    const holidaySub = document.getElementById("holidayAlertSub");
+
+    if (!pillEl || !textEl) return;
+    pillEl.classList.remove("is-open", "is-closed-hour", "is-holiday");
+
+    if (state.storeStatus.isHoliday) {
+      pillEl.classList.add("is-holiday");
+      textEl.textContent = `Hari Ini Libur • Buka ${state.storeStatus.scheduleLabel}`;
+      if (holidayCard) {
+        holidayTitle.textContent = state.storeStatus.message;
+        holidaySub.textContent = `Jadwal buka: ${state.storeStatus.scheduleLabel}`;
+        holidayCard.style.display = "block";
+      }
+    } else if (state.storeStatus.isOpen) {
+      pillEl.classList.add("is-open");
+      textEl.textContent = `Sedang Buka • ${state.storeStatus.scheduleLabel}`;
+      if (holidayCard) holidayCard.style.display = "none";
+    } else {
+      pillEl.classList.add("is-closed-hour");
+      textEl.textContent = `Jam Buka: ${state.storeStatus.scheduleLabel}`;
+      if (holidayCard) holidayCard.style.display = "none";
+    }
+  }
+
+  // ==========================================================================
+  // PAPAN LIVE: PESANAN ONLINE & NOMOR SEDANG DIKERJAKAN DI MENU DEPAN
+  // ==========================================================================
+  function renderLiveQueueBoard() {
+    const cookEl = document.getElementById("liveCookingNumbers");
+    const countEl = document.getElementById("liveOnlineCount");
+    const feedEl = document.getElementById("liveOnlineFeed");
+    if (!cookEl || !countEl || !feedEl) return;
+
+    const q = state.liveQueue || {};
+    const cookingList = Array.isArray(q.sedangDikerjakan) ? q.sedangDikerjakan : [];
+    const readyList = Array.isArray(q.siapDisajikan) ? q.siapDisajikan : [];
+    const ordersToday = Array.isArray(q.ordersToday) ? q.ordersToday : [];
+    const totalCount = Number(q.totalOnlineToday || ordersToday.length || 0);
+
+    // 1. Nomor Pesanan yang Sedang Dikerjakan
+    if (cookingList.length > 0) {
+      cookEl.classList.remove("empty");
+      cookEl.textContent = cookingList.map((o) => o.noNota).join(", ");
+    } else if (readyList.length > 0) {
+      cookEl.classList.remove("empty");
+      cookEl.textContent = readyList[0].noNota + " (Siap!)";
+    } else {
+      cookEl.classList.add("empty");
+      cookEl.textContent = "Menunggu pesanan";
+    }
+
+    // 2. Jumlah Pesanan Online Hari Ini
+    countEl.textContent = `${totalCount} Pesanan`;
+
+    // 3. Daftar Live Pesanan Online Hari Ini
+    if (ordersToday.length === 0) {
+      feedEl.innerHTML = `
+        <div style="text-align:center; font-size:11.8px; color:var(--muted); padding:6px 4px;">
+          ✨ Belum ada antrean pesanan online hari ini. Pesanan Anda akan langsung tampil di sini!
+        </div>`;
+      return;
+    }
+
+    const badgeLabels = {
+      DIKERJAKAN: "👨‍🍳 Sedang Dikerjakan",
+      SIAP: "🔔 Siap Disajikan",
+      MENUNGGU: "⏳ Antrean Baru",
+      SELESAI: "✅ Selesai"
+    };
+
+    feedEl.innerHTML = ordersToday
+      .slice(0, 12)
+      .map((ord) => {
+        const st = ord.status || "MENUNGGU";
+        const badgeTxt = badgeLabels[st] || "⏳ Antrean";
+        return `
+          <div class="online-feed-row">
+            <div style="min-width:0; flex:1;">
+              <div>
+                <span class="feed-nota">${escapeHtml(ord.noNota)}</span>
+                <span style="font-weight:700;"> • ${escapeHtml(ord.nama || "Pelanggan")}</span>
+                <span style="color:var(--muted); font-size:11px;"> (${escapeHtml(ord.meja || "-")})</span>
+              </div>
+              ${
+                ord.ringkasan
+                  ? `<div style="font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                       ${escapeHtml(ord.ringkasan)}
+                     </div>`
+                  : ""
+              }
+            </div>
+            <span class="feed-badge st-${escapeAttr(st)}">${badgeTxt}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function pollLiveQueueOnly() {
+    const scriptUrl = (CFG.googleScriptUrl || "").trim();
+    if (!scriptUrl) return;
+    const btn = document.getElementById("refreshQueueBtn");
+    if (btn) btn.textContent = "⏳...";
+    try {
+      const sep = scriptUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${scriptUrl}${sep}action=getQueue&t=${Date.now()}`);
+      const data = await res.json();
+      if (data && data.ok) {
+        if (data.infoWarung && Object.keys(data.infoWarung).length > 0) {
+          Object.assign(CFG, data.infoWarung);
+          renderStoreStatusUI();
+        }
+        if (data.liveQueue) {
+          state.liveQueue = data.liveQueue;
+          renderLiveQueueBoard();
+        }
+      }
+    } catch (e) {
+    } finally {
+      if (btn) btn.textContent = "🔄 Segarkan";
+    }
+  }
 
   function formatRupiah(num) {
     return "Rp " + Number(num || 0).toLocaleString("id-ID");
@@ -132,22 +358,30 @@
     } catch (e) {}
   }
 
-  // Sinkronisasi Menu Terbaru dari Google Sheet (Bila URL diisi)
   async function syncMenuFromGoogleSheet() {
     const scriptUrl = (CFG.googleScriptUrl || "").trim();
     if (!scriptUrl) return;
     try {
       const sep = scriptUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${scriptUrl}${sep}action=getMenu`);
+      const res = await fetch(`${scriptUrl}${sep}action=getMenu&t=${Date.now()}`);
       const data = await res.json();
-      if (data && data.ok && data.hasCustomMenu && Array.isArray(data.kategoriMenu)) {
-        Object.assign(CFG, data.infoWarung || {});
+      if (data && data.ok) {
+        if (data.infoWarung && Object.keys(data.infoWarung).length > 0) {
+          Object.assign(CFG, data.infoWarung);
+        }
         CFG.googleScriptUrl = scriptUrl;
-        CFG.kategoriMenu = data.kategoriMenu;
+        if (data.hasCustomMenu && Array.isArray(data.kategoriMenu)) {
+          CFG.kategoriMenu = data.kategoriMenu;
+        }
+        if (data.liveQueue) {
+          state.liveQueue = data.liveQueue;
+        }
         try {
           localStorage.setItem(CUSTOM_CFG_KEY, JSON.stringify(CFG));
         } catch (e) {}
         initHeaderAndTable();
+        renderStoreStatusUI();
+        renderLiveQueueBoard();
         renderMenu();
         if (state.openedBubbleKatId) renderBloomModal(state.openedBubbleKatId);
       }
@@ -167,7 +401,7 @@
     document.getElementById("brandSlogan").textContent = CFG.slogan || "";
     document.getElementById("cashierNoticeText").textContent = CFG.pesanBayarKasir || "";
     document.getElementById("warungSubInfo").textContent =
-      (CFG.alamatSingkat ? CFG.alamatSingkat + " • " : "") + (CFG.metodeBayarInfo || "");
+      `Buka ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00"} • ` + (CFG.metodeBayarInfo || "");
     document.title = `${CFG.namaUtama} - ${CFG.subJudul} | Menu Gelembung QR`;
 
     const tableSelect = document.getElementById("customerTableSelect");
@@ -236,7 +470,7 @@
   }
 
   // ==========================================================================
-  // RENDER MENU: MODE GELEMBUNG ESTETIK vs MODE DAFTAR
+  // RENDER MENU: MODE GELEMBUNG ESTETIK BERGAMBAR vs MODE DAFTAR
   // ==========================================================================
   function renderMenu() {
     const hintEl = document.getElementById("bubbleHintText");
@@ -254,7 +488,6 @@
     }
   }
 
-  // 1. Tampilan Utama Gelembung Estetik (Parent Bubbles)
   function renderBubbleStage() {
     const container = document.getElementById("menuContainer");
     const cats = (CFG.kategoriMenu || []).filter((k) => (k.items || []).length > 0);
@@ -268,6 +501,7 @@
 
     const bubblesHtml = cats
       .map((kat, idx) => {
+        const catPhoto = resolveAestheticPhoto(kat.fotoKategori, kat.nama, kat.ikon);
         const illustSvg = ILLUSTRATIONS[kat.ikon] || ILLUSTRATIONS.tubruk;
         const previewNames = (kat.items || []).map((i) => i.nama).join(" • ");
         const priceRange = formatCategoryPriceRange(kat.items);
@@ -278,7 +512,13 @@
           <div class="bubble-wrap ${isLastLone ? "center-lone" : ""}">
             <div class="category-bubble ${catQty > 0 ? "is-active" : ""}" data-open-bubble="${escapeAttr(kat.id)}" role="button" tabindex="0">
               ${catQty > 0 ? `<span class="bubble-qty-badge">✓ ${catQty}</span>` : ""}
-              <div class="bubble-icon-orb">${illustSvg}</div>
+              <div class="bubble-icon-orb ${catPhoto ? "has-photo" : ""}">
+                ${
+                  catPhoto
+                    ? `<img src="${escapeAttr(catPhoto)}" alt="${escapeAttr(kat.nama)}" class="bubble-photo-img" loading="lazy" />`
+                    : illustSvg
+                }
+              </div>
               <div class="bubble-cat-title">${escapeHtml(kat.nama)}</div>
               <div class="bubble-mini-preview">${escapeHtml(previewNames)}</div>
               <span class="bubble-price-tag">${escapeHtml(priceRange)}</span>
@@ -297,7 +537,6 @@
     });
   }
 
-  // 2. Saat Pencarian Diketik di Mode Gelembung -> Tampilkan Gelembung Pilihan yang Cocok
   function renderSearchSubBubbles(q) {
     const container = document.getElementById("menuContainer");
     const matches = [];
@@ -335,7 +574,6 @@
     bindSubBubbleClicks(container);
   }
 
-  // 3. Wadah Mekar Gelembung Pilihan (Klik Kopi Tubruk -> Muncul Gelembung Robusta, Liberika, Arabika)
   function openBloomModal(katId) {
     state.openedBubbleKatId = katId;
     renderBloomModal(katId);
@@ -353,10 +591,13 @@
 
     const headerEl = document.getElementById("bloomHeader");
     const clusterEl = document.getElementById("bloomSubCluster");
+    const catPhoto = resolveAestheticPhoto(kat.fotoKategori, kat.nama, kat.ikon);
     const illustSvg = ILLUSTRATIONS[kat.ikon] || ILLUSTRATIONS.tubruk;
 
     headerEl.innerHTML = `
-      <div class="bloom-illust">${illustSvg}</div>
+      <div class="bloom-illust">
+        ${catPhoto ? `<img src="${escapeAttr(catPhoto)}" alt="${escapeAttr(kat.nama)}" />` : illustSvg}
+      </div>
       <div class="bloom-title-wrap">
         <h3 class="bloom-title">${escapeHtml(kat.nama)}</h3>
         ${kat.keterangan ? `<div class="bloom-sub">${escapeHtml(kat.keterangan)}</div>` : ""}
@@ -377,14 +618,15 @@
     const qty = getItemQtyInCart(item.id);
     const isAvailable = item.tersedia !== false;
     const displayTitle = showCategoryPrefix ? `${kat.nama} ${item.nama}` : item.nama;
+    const itemPhoto = resolveAestheticPhoto(item.foto, item.namaLengkap || `${kat.nama} ${item.nama}`, kat.ikon);
 
     return `
       <div class="sub-choice-bubble ${qty > 0 ? "in-cart" : ""} ${!isAvailable ? "sold-out" : ""}"
            ${isAvailable ? `data-pick-item="${escapeAttr(kat.id)}::${escapeAttr(item.id)}"` : ""}>
         ${qty > 0 ? `<span class="sub-qty-orb">✓ ${qty}</span>` : ""}
         ${
-          item.foto
-            ? `<img src="${escapeAttr(item.foto)}" alt="${escapeAttr(item.nama)}" class="sub-bubble-photo" />`
+          itemPhoto
+            ? `<img src="${escapeAttr(itemPhoto)}" alt="${escapeAttr(item.nama)}" class="sub-bubble-photo" loading="lazy" />`
             : `<div class="sub-bubble-bean">${BEAN_SVG}</div>`
         }
         <div class="sub-bubble-name">${escapeHtml(displayTitle)}</div>
@@ -403,7 +645,6 @@
     });
   }
 
-  // 4. Mode Daftar Klasik (Jika Pelanggan Klik Saklar "Daftar")
   function renderClassicList(q) {
     const container = document.getElementById("menuContainer");
     let html = "";
@@ -419,11 +660,14 @@
       });
       if (filteredItems.length === 0) return;
 
+      const catPhoto = resolveAestheticPhoto(kat.fotoKategori, kat.nama, kat.ikon);
       const illustSvg = ILLUSTRATIONS[kat.ikon] || ILLUSTRATIONS.tubruk;
       html += `
         <section class="menu-section">
           <div class="section-top">
-            <div class="section-illust">${illustSvg}</div>
+            <div class="section-illust" style="overflow:hidden; padding:${catPhoto ? "0" : "6px"};">
+              ${catPhoto ? `<img src="${escapeAttr(catPhoto)}" alt="${escapeAttr(kat.nama)}" style="width:100%;height:100%;object-fit:cover;" />` : illustSvg}
+            </div>
             <div class="section-body">
               <div>
                 <span class="section-title-bar">${escapeHtml(kat.nama)}</span>
@@ -437,9 +681,10 @@
               .map((item) => {
                 const qtyInCart = getItemQtyInCart(item.id);
                 const isAvailable = item.tersedia !== false;
+                const itemPhoto = resolveAestheticPhoto(item.foto, item.namaLengkap || `${kat.nama} ${item.nama}`, kat.ikon);
                 return `
                   <div class="menu-item-row ${!isAvailable ? "sold-out" : ""}">
-                    ${item.foto ? `<img src="${escapeAttr(item.foto)}" alt="${escapeAttr(item.nama)}" class="item-photo-thumb" />` : BEAN_SVG}
+                    ${itemPhoto ? `<img src="${escapeAttr(itemPhoto)}" alt="${escapeAttr(item.nama)}" class="item-photo-thumb" />` : BEAN_SVG}
                     <div class="item-name-wrap">
                       <span class="item-name">${escapeHtml(item.nama)}</span>
                       <span class="item-dots"></span>
@@ -463,8 +708,14 @@
     bindSubBubbleClicks(container);
   }
 
-  // Modal Pilih Varian / Tambahan (+ Susu, Gula, Jumlah)
   function openItemOptionModal(katId, itemId) {
+    // Jika hari ini libur, tampilkan pemberitahuan sopan
+    renderStoreStatusUI();
+    if (state.storeStatus.isHoliday) {
+      alert(state.storeStatus.message + "\n\nJadwal buka kami: " + state.storeStatus.scheduleLabel);
+      return;
+    }
+
     const kat = (CFG.kategoriMenu || []).find((k) => k.id === katId);
     if (!kat) return;
     const item = (kat.items || []).find((i) => i.id === itemId);
@@ -472,6 +723,7 @@
 
     const titleEl = document.getElementById("itemModalTitle");
     const bodyEl = document.getElementById("itemModalBody");
+    const itemPhoto = resolveAestheticPhoto(item.foto, item.namaLengkap || `${kat.nama} ${item.nama}`, kat.ikon);
 
     titleEl.textContent = item.namaLengkap || `${kat.nama} - ${item.nama}`;
 
@@ -492,8 +744,15 @@
     function renderModalInner() {
       const unitPrice = computeUnitPrice();
       bodyEl.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <span style="font-size:13px; color:var(--muted);">Harga satuan</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${
+              itemPhoto
+                ? `<img src="${escapeAttr(itemPhoto)}" alt="${escapeAttr(item.nama)}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--navy);" />`
+                : ""
+            }
+            <span style="font-size:13px; color:var(--muted);">Harga satuan</span>
+          </div>
           <strong style="font-size:18px; color:var(--navy);">${formatRupiah(unitPrice)}</strong>
         </div>
 
@@ -638,7 +897,6 @@
         closeModal("itemModal");
         updateCartBar();
         renderMenu();
-        // Perbarui lencana di dalam gelembung yang sedang mekar agar pelanggan bisa lanjut pilih varian lain atau tutup
         if (state.openedBubbleKatId) {
           renderBloomModal(state.openedBubbleKatId);
         }
@@ -673,6 +931,11 @@
 
   function openCheckoutModal() {
     if (state.cart.length === 0) return;
+    renderStoreStatusUI();
+    if (state.storeStatus.isHoliday) {
+      alert(state.storeStatus.message);
+      return;
+    }
     closeBloomModal();
     renderCheckoutCart();
     syncOrderTypeUI();
@@ -753,7 +1016,7 @@
     if (scriptUrl) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 9000);
+        const timer = setTimeout(() => controller.abort(), 9500);
         const res = await fetch(scriptUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -763,6 +1026,10 @@
         clearTimeout(timer);
         const data = await res.json();
         if (data && data.ok && data.noNota) {
+          if (data.liveQueue) {
+            state.liveQueue = data.liveQueue;
+            renderLiveQueueBoard();
+          }
           return { noNota: data.noNota, source: "gsheet" };
         }
       } catch (err) {
@@ -824,6 +1091,13 @@
     const errEl = document.getElementById("checkoutErrorMsg");
     errEl.style.display = "none";
 
+    renderStoreStatusUI();
+    if (state.storeStatus.isHoliday) {
+      errEl.textContent = "⚠️ " + state.storeStatus.message;
+      errEl.style.display = "block";
+      return;
+    }
+
     const nama = document.getElementById("customerNameInput").value.trim();
     const tableSelectVal = document.getElementById("customerTableSelect").value;
     const catatanUmum = document.getElementById("orderNoteInput").value.trim();
@@ -862,6 +1136,7 @@
         ? "Bungkus / Bawa Pulang"
         : `${tableSelectVal} (Makan/Minum di Sini)`;
 
+    const shortSummary = state.cart.map((c) => `${c.qty}x ${c.namaLengkap}`).join(", ");
     const payload = {
       awalanNota: CFG.awalanNota || "",
       nama,
@@ -875,6 +1150,19 @@
     };
 
     const result = await generateSequentialOrderNumber(payload);
+
+    // Tampilkan langsung di papan antrean bila belum termuat dari respons
+    if (!state.liveQueue.ordersToday.some((o) => o.noNota === result.noNota)) {
+      state.liveQueue.ordersToday.unshift({
+        noNota: result.noNota,
+        nama,
+        meja: state.orderType === "takeaway" ? "Bungkus" : tableSelectVal,
+        ringkasan: shortSummary,
+        status: "MENUNGGU"
+      });
+      state.liveQueue.totalOnlineToday = (state.liveQueue.totalOnlineToday || 0) + 1;
+      renderLiveQueueBoard();
+    }
 
     const receipt = {
       id: Date.now(),
@@ -901,6 +1189,7 @@
     closeModal("checkoutModal");
 
     showReceiptModal(receipt);
+    setTimeout(pollLiveQueueOnly, 1500);
   }
 
   function showReceiptModal(receipt) {
@@ -962,7 +1251,7 @@
         <strong>Langkah Selanjutnya (Wajib):</strong>
         <ol>
           <li>Klik tombol hijau di bawah untuk <strong>mengirim pesanan ke WhatsApp Kasir</strong>.</li>
-          <li>Langsung menuju <strong>Meja Kasir</strong>, tunjukkan <strong>Nota ${escapeHtml(receipt.noNota)}</strong> & bayar agar pesanan segera dibuatkan.</li>
+          <li>Pantau status <strong>Nota ${escapeHtml(receipt.noNota)}</strong> pada papan <em>Sedang Dikerjakan</em> di halaman depan setelah membayar di Kasir.</li>
         </ol>
       </div>
 
@@ -972,7 +1261,7 @@
 
       <div class="secondary-actions">
         <button type="button" class="outline-btn" id="copyReceiptBtn">📋 Salin Teks Nota</button>
-        <button type="button" class="outline-btn" data-close="receiptModal">Selesai / Pesan Lagi</button>
+        <button type="button" class="outline-btn" data-close="receiptModal">Selesai / Pantau Antrean</button>
       </div>
     `;
 
@@ -1051,7 +1340,11 @@
       renderMenu();
     });
 
-    // Saklar Mode Gelembung vs Daftar
+    const refreshQueueBtn = document.getElementById("refreshQueueBtn");
+    if (refreshQueueBtn) {
+      refreshQueueBtn.addEventListener("click", pollLiveQueueOnly);
+    }
+
     const viewBubbleBtn = document.getElementById("viewBubbleBtn");
     const viewListBtn = document.getElementById("viewListBtn");
     viewBubbleBtn.addEventListener("click", () => {
@@ -1067,7 +1360,6 @@
       renderMenu();
     });
 
-    // Tutup Wadah Gelembung Mekar
     document.getElementById("closeBloomBtn").addEventListener("click", closeBloomModal);
     document.getElementById("bubbleBloomModal").addEventListener("click", (e) => {
       if (e.target.id === "bubbleBloomModal") closeBloomModal();
@@ -1147,9 +1439,19 @@
         }
       });
     }
+
+    // Pembaruan status antrean & jam buka otomatis setiap 20 detik
+    setInterval(() => {
+      renderStoreStatusUI();
+      if (document.visibilityState === "visible") {
+        pollLiveQueueOnly();
+      }
+    }, 20000);
   }
 
   initHeaderAndTable();
+  renderStoreStatusUI();
+  renderLiveQueueBoard();
   renderMenu();
   bindEvents();
   syncMenuFromGoogleSheet();
