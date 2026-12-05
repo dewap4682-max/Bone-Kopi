@@ -250,18 +250,86 @@
   }
 
   // ==========================================================================
-  // PAPAN LIVE: PESANAN ONLINE & NOMOR SEDANG DIKERJAKAN DI MENU DEPAN
+  // PAPAN LIVE: PESANAN ONLINE & AUTO-HAPUS TRANSAKSI KEMARIN DI DASBOR DEPAN
   // ==========================================================================
+  function getTodayWibYmd() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+    } catch (_) {
+      const d = new Date();
+      return (
+        d.getFullYear() +
+        "-" +
+        String(d.getMonth() + 1).padStart(2, "0") +
+        "-" +
+        String(d.getDate()).padStart(2, "0")
+      );
+    }
+  }
+
+  function isOrderStrictlyToday(ord, todayYmd) {
+    if (!ord) return false;
+    if (ord.tanggal && String(ord.tanggal).slice(0, 10) !== todayYmd) return false;
+    // Pengaman ekstra bila server lama masih mengirim order jam malam kemarin saat lewat tengah malam (00:00 - 02:00)
+    if (!ord.tanggal && ord.jam) {
+      const ordHour = parseInt(String(ord.jam).slice(0, 2), 10);
+      const nowHour = new Date().getHours();
+      if (!isNaN(ordHour) && nowHour < 4 && ordHour >= 15) return false;
+    }
+    return true;
+  }
+
+  function sanitizeTodayOnlyQueue(rawQ) {
+    const todayYmd = getTodayWibYmd();
+    const lastFrontDate = localStorage.getItem("bonekopi_front_date_v1") || "";
+    if (lastFrontDate !== todayYmd) {
+      localStorage.setItem("bonekopi_front_date_v1", todayYmd);
+    }
+    const q = rawQ || {};
+    if (q.tanggalHariIni && q.tanggalHariIni !== todayYmd) {
+      return {
+        tanggalHariIni: todayYmd,
+        sedangDikerjakan: [],
+        siapDisajikan: [],
+        menunggu: [],
+        ordersToday: [],
+        totalOnlineToday: 0
+      };
+    }
+    const ordersToday = (Array.isArray(q.ordersToday) ? q.ordersToday : []).filter((o) =>
+      isOrderStrictlyToday(o, todayYmd)
+    );
+    const sedangDikerjakan = (Array.isArray(q.sedangDikerjakan) ? q.sedangDikerjakan : []).filter((o) =>
+      isOrderStrictlyToday(o, todayYmd)
+    );
+    const siapDisajikan = (Array.isArray(q.siapDisajikan) ? q.siapDisajikan : []).filter((o) =>
+      isOrderStrictlyToday(o, todayYmd)
+    );
+    const menunggu = (Array.isArray(q.menunggu) ? q.menunggu : []).filter((o) =>
+      isOrderStrictlyToday(o, todayYmd)
+    );
+    return {
+      tanggalHariIni: todayYmd,
+      manualNowServing: q.manualNowServing || "",
+      sedangDikerjakan,
+      siapDisajikan,
+      menunggu,
+      ordersToday,
+      totalOnlineToday: ordersToday.filter((o) => o.status !== "BATAL").length
+    };
+  }
+
   function renderLiveQueueBoard() {
     const cookEl = document.getElementById("liveCookingNumbers");
     const countEl = document.getElementById("liveOnlineCount");
     const feedEl = document.getElementById("liveOnlineFeed");
     if (!cookEl || !countEl || !feedEl) return;
 
-    const q = state.liveQueue || {};
-    const cookingList = Array.isArray(q.sedangDikerjakan) ? q.sedangDikerjakan : [];
-    const readyList = Array.isArray(q.siapDisajikan) ? q.siapDisajikan : [];
-    const ordersToday = Array.isArray(q.ordersToday) ? q.ordersToday : [];
+    const q = sanitizeTodayOnlyQueue(state.liveQueue || {});
+    state.liveQueue = q;
+    const cookingList = q.sedangDikerjakan;
+    const readyList = q.siapDisajikan;
+    const ordersToday = q.ordersToday;
     const totalCount = Number(q.totalOnlineToday || ordersToday.length || 0);
 
     // 1. Nomor Pesanan yang Sedang Dikerjakan
@@ -382,6 +450,27 @@
     if (state.receipts.length > 20) state.receipts = state.receipts.slice(0, 20);
     try {
       localStorage.setItem("warung_riwayat_nota", JSON.stringify(state.receipts));
+      // Simpan juga ke buku besar lokal harian untuk Dasbor Laporan Admin bila mode offline/lokal
+      const ledgerRaw = localStorage.getItem("bonekopi_ledger_v1");
+      const ledger = ledgerRaw ? JSON.parse(ledgerRaw) : [];
+      const todayYmd = getTodayWibYmd();
+      const jamNow = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      const rincianStr = (receipt.items || [])
+        .map((it) => `${it.qty}x ${it.namaLengkap || it.nama}${it.opsiRingkas ? " (" + it.opsiRingkas + ")" : ""}`)
+        .join(" | ");
+      ledger.unshift({
+        noNota: receipt.noNota,
+        tanggal: todayYmd,
+        jam: jamNow,
+        nama: receipt.namaPemesan || "Pelanggan",
+        meja: receipt.mejaLabel || "-",
+        rincianLengkap: rincianStr,
+        catatan: receipt.catatanUmum || "",
+        total: Number(receipt.totalHarga || 0),
+        status: "MENUNGGU",
+        statusAsli: "ANTRE / BELUM BAYAR"
+      });
+      localStorage.setItem("bonekopi_ledger_v1", JSON.stringify(ledger.slice(0, 800)));
     } catch (e) {}
   }
 

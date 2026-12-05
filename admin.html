@@ -526,9 +526,10 @@
       </div>
 
       <div class="admin-tabs">
-        <button type="button" class="tab-btn active" id="tabQueueBtn">🛎️ Antrean & Pesanan Masuk</button>
-        <button type="button" class="tab-btn" id="tabMenuBtn">🫧 Menu, Harga & Foto Gelembung</button>
-        <button type="button" class="tab-btn" id="tabInfoBtn">🖼️ Logo, Jam Buka, Kurir & PIN</button>
+        <button type="button" class="tab-btn active" id="tabQueueBtn">🛎️ Antrean Hari Ini</button>
+        <button type="button" class="tab-btn" id="tabReportBtn">📊 Laporan Harian &amp; Omzet</button>
+        <button type="button" class="tab-btn" id="tabMenuBtn">🫧 Menu, Harga &amp; Foto Gelembung</button>
+        <button type="button" class="tab-btn" id="tabInfoBtn">🖼️ Logo, Jam Buka, Kurir &amp; PIN</button>
       </div>
 
       <!-- ====================================================================
@@ -761,6 +762,57 @@
               <input type="url" id="cfgScriptUrl" />
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB BARU: DASBOR LAPORAN HARIAN & REKAP OMZET WARUNG
+           ==================================================================== -->
+      <section id="panelReport" style="display:none;">
+        <div class="settings-card" style="background:#f8fbff; border-color:var(--navy);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; color:var(--navy);">📊 Dasbor Laporan Harian &amp; Rekap Penjualan</h3>
+              <div style="font-size:12px; color:#536884;">Transaksi kemarin otomatis bersih dari layar depan pelanggan setiap jam 00:00, namun seluruh riwayatnya tersimpan rapi di sini.</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-navy" id="btnRefreshReport">🔄 Segarkan Data</button>
+              <button type="button" class="btn btn-green" id="btnExportReportCsv">📥 Unduh Excel (.CSV)</button>
+              <button type="button" class="btn btn-soft" id="btnPrintReport">🖨️ Cetak Laporan</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-navy" data-rep-range="today">📅 Hari Ini</button>
+            <button type="button" class="btn btn-soft" data-rep-range="yesterday">⏪ Kemarin</button>
+            <button type="button" class="btn btn-soft" data-rep-range="7days">📆 7 Hari Terakhir</button>
+            <button type="button" class="btn btn-soft" data-rep-range="month">🗓️ Bulan Ini</button>
+            <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+              <span style="font-size:12px; font-weight:800; color:var(--navy);">Pilih Tanggal:</span>
+              <input type="date" id="reportCustomDate" style="width:auto; padding:6px 10px;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KARTU RINGKASAN OMZET -->
+        <div id="reportKpiGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:12px; margin-bottom:14px;"></div>
+
+        <!-- PERINGKAT MENU TERLARIS & REKAP PER TANGGAL -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; margin-bottom:14px;">
+          <div class="settings-card" style="margin-bottom:0;">
+            <h3 style="margin:0 0 10px; font-size:15px; color:var(--navy);">🏆 Peringkat Menu Terlaris (<span id="repPeriodLabel">Hari Ini</span>)</h3>
+            <div id="reportTopItemsBox"></div>
+          </div>
+          <div class="settings-card" style="margin-bottom:0;">
+            <h3 style="margin:0 0 10px; font-size:15px; color:var(--navy);">📅 Ringkasan Omzet per Tanggal</h3>
+            <div id="reportByDateBox"></div>
+          </div>
+        </div>
+
+        <!-- TABEL RINCIAN TRANSAKSI -->
+        <div class="settings-card">
+          <h3 style="margin:0 0 10px; font-size:15px; color:var(--navy);">🧾 Daftar Rincian Nota Transaksi</h3>
+          <div id="reportOrdersTableWrap" style="overflow-x:auto;"></div>
         </div>
       </section>
     </div>
@@ -1812,9 +1864,293 @@
         document.getElementById("saveStatusSub").textContent = "Klik tombol hijau 'Simpan Semua ke Server'";
       }
 
+      // ======================================================================
+      // DASBOR LAPORAN HARIAN & REKAP OMZET (HARI INI, KEMARIN, 7 HARI, BULAN INI)
+      // ======================================================================
+      let allReportOrders = [];
+      let activeReportRange = "today";
+      let customReportDate = "";
+
+      function getWibDateOffsetYmd(daysOffset) {
+        const d = new Date(Date.now() + daysOffset * 86400000);
+        try {
+          return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(d);
+        } catch (_) {
+          return d.toISOString().slice(0, 10);
+        }
+      }
+
+      async function loadReportOrders() {
+        const btn = document.getElementById("btnRefreshReport");
+        if (btn) btn.textContent = "⏳ Memuat...";
+        const scriptUrl = (workingCfg.googleScriptUrl || "").trim();
+        let loadedFromCloud = false;
+
+        if (scriptUrl && verifiedPin) {
+          try {
+            const res = await fetch(scriptUrl, {
+              method: "POST",
+              redirect: "follow",
+              body: JSON.stringify({ action: "getDailyReport", pin: verifiedPin })
+            });
+            const data = await res.json();
+            if (data && data.ok && Array.isArray(data.allOrders)) {
+              allReportOrders = data.allOrders;
+              loadedFromCloud = true;
+            }
+          } catch (_) {}
+        }
+
+        if (!loadedFromCloud) {
+          const todayYmd = getWibDateOffsetYmd(0);
+          const localRaw = localStorage.getItem("bonekopi_ledger_v1");
+          const localArr = localRaw ? JSON.parse(localRaw) : [];
+          const qArr = (adminQueueData.ordersToday || []).map((o) => ({
+            noNota: o.noNota,
+            tanggal: o.tanggal || todayYmd,
+            jam: o.jam || "",
+            nama: o.nama || "-",
+            meja: o.meja || "-",
+            rincianLengkap: o.rincianLengkap || o.ringkasan || "-",
+            catatan: o.catatan || "",
+            total: Number(o.total || 0),
+            status: o.status || "MENUNGGU",
+            statusAsli: o.statusAsli || o.status || "MENUNGGU"
+          }));
+          const seen = new Set();
+          allReportOrders = [...qArr, ...localArr].filter((x) => {
+            const key = (x.tanggal || "") + "::" + x.noNota;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        }
+
+        if (btn) btn.textContent = "🔄 Segarkan Data";
+        renderDailyReportDashboard();
+      }
+
+      function getFilteredReportOrders() {
+        const today = getWibDateOffsetYmd(0);
+        const yesterday = getWibDateOffsetYmd(-1);
+        const sevenAgo = getWibDateOffsetYmd(-6);
+        const monthPrefix = today.slice(0, 7);
+
+        let label = "Hari Ini (" + today + ")";
+        const filtered = allReportOrders.filter((o) => {
+          const dt = String(o.tanggal || today).slice(0, 10);
+          if (activeReportRange === "custom" && customReportDate) {
+            label = "Tanggal " + customReportDate;
+            return dt === customReportDate;
+          }
+          if (activeReportRange === "yesterday") {
+            label = "Kemarin (" + yesterday + ")";
+            return dt === yesterday;
+          }
+          if (activeReportRange === "7days") {
+            label = "7 Hari Terakhir";
+            return dt >= sevenAgo && dt <= today;
+          }
+          if (activeReportRange === "month") {
+            label = "Bulan Ini (" + monthPrefix + ")";
+            return dt.startsWith(monthPrefix);
+          }
+          return dt === today;
+        });
+
+        return { filtered, label };
+      }
+
+      function parseSoldItemsMap(orders) {
+        const map = {};
+        let totalCups = 0;
+        orders.forEach((o) => {
+          if (o.status === "BATAL") return;
+          const parts = String(o.rincianLengkap || "").split("|");
+          parts.forEach((p) => {
+            const clean = p.trim();
+            if (!clean) return;
+            const m = clean.match(/^(\d+)\s*x\s+(.+)$/i);
+            const qty = m ? Number(m[1]) : 1;
+            let name = (m ? m[2] : clean).replace(/\s*\([^)]*\)\s*$/, "").trim();
+            if (!name) return;
+            totalCups += qty;
+            map[name] = (map[name] || 0) + qty;
+          });
+        });
+        const sorted = Object.entries(map)
+          .map(([nama, qty]) => ({ nama, qty }))
+          .sort((a, b) => b.qty - a.qty);
+        return { sorted, totalCups };
+      }
+
+      function renderDailyReportDashboard() {
+        const { filtered, label } = getFilteredReportOrders();
+        document.getElementById("repPeriodLabel").textContent = label;
+
+        const valid = filtered.filter((o) => o.status !== "BATAL");
+        const selesai = valid.filter((o) => o.status === "SELESAI");
+        const batal = filtered.filter((o) => o.status === "BATAL");
+        const omzet = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+        const avgNota = valid.length ? Math.round(omzet / valid.length) : 0;
+
+        let dineInCnt = 0, bungkusCnt = 0, antarCnt = 0;
+        valid.forEach((o) => {
+          const mj = String(o.meja || "").toLowerCase();
+          if (mj.includes("antar") || mj.includes("kurir")) antarCnt++;
+          else if (mj.includes("bungkus") || mj.includes("bawa")) bungkusCnt++;
+          else dineInCnt++;
+        });
+
+        const { sorted: topItems, totalCups } = parseSoldItemsMap(valid);
+        const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+        document.getElementById("reportKpiGrid").innerHTML = `
+          <div class="settings-card" style="margin:0; border-left:5px solid #15803d;">
+            <div style="font-size:11.5px;font-weight:800;color:#536884;">💰 TOTAL OMZET BERSIH</div>
+            <div style="font-size:23px;font-weight:900;color:#15803d;margin:4px 0;">${rp(omzet)}</div>
+            <div style="font-size:11.5px;color:#536884;">Periode: <b>${esc(label)}</b></div>
+          </div>
+          <div class="settings-card" style="margin:0; border-left:5px solid var(--navy);">
+            <div style="font-size:11.5px;font-weight:800;color:#536884;">🧾 JUMLAH TRANSAKSI</div>
+            <div style="font-size:23px;font-weight:900;color:var(--navy);margin:4px 0;">${valid.length} Nota</div>
+            <div style="font-size:11.5px;color:#536884;">✅ Lunas: <b>${selesai.length}</b> • ❌ Batal: <b>${batal.length}</b></div>
+          </div>
+          <div class="settings-card" style="margin:0; border-left:5px solid #d97706;">
+            <div style="font-size:11.5px;font-weight:800;color:#536884;">☕ PORSI TERJUAL &amp; RATA2 NOTA</div>
+            <div style="font-size:23px;font-weight:900;color:#b45309;margin:4px 0;">${totalCups} Item</div>
+            <div style="font-size:11.5px;color:#536884;">Rata-rata: <b>${rp(avgNota)}</b> / nota</div>
+          </div>
+          <div class="settings-card" style="margin:0; border-left:5px solid #2563eb;">
+            <div style="font-size:11.5px;font-weight:800;color:#536884;">🛵 TIPE LAYANAN</div>
+            <div style="font-size:14px;font-weight:900;color:#1e3a8a;margin:7px 0 4px;">
+              🍽️ Meja: ${dineInCnt} • 🛍️ Bungkus: ${bungkusCnt} • 🛵 Antar: ${antarCnt}
+            </div>
+            <div style="font-size:11.5px;color:#536884;">Distribusi cara pesan pelanggan</div>
+          </div>
+        `;
+
+        // Render Top Items
+        const topBox = document.getElementById("reportTopItemsBox");
+        if (!topItems.length) {
+          topBox.innerHTML = `<div style="color:#536884;font-size:12.5px;padding:10px 0;">Belum ada item terjual pada periode ini.</div>`;
+        } else {
+          const maxQ = topItems[0].qty || 1;
+          topBox.innerHTML = topItems.slice(0, 8).map((it, idx) => {
+            const pct = Math.max(8, Math.round((it.qty / maxQ) * 100));
+            return `
+              <div style="margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:2px;">
+                  <span>#${idx + 1} ${esc(it.nama)}</span>
+                  <span style="color:var(--navy);">${it.qty} porsi</span>
+                </div>
+                <div style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                  <div style="width:${pct}%;height:100%;background:var(--navy);border-radius:999px;"></div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Render Rekap per Tanggal
+        const byDateMap = {};
+        valid.forEach((o) => {
+          const d = o.tanggal || "-";
+          if (!byDateMap[d]) byDateMap[d] = { cnt: 0, sum: 0 };
+          byDateMap[d].cnt += 1;
+          byDateMap[d].sum += Number(o.total || 0);
+        });
+        const dateRows = Object.entries(byDateMap).sort((a, b) => b[0].localeCompare(a[0]));
+        const dateBox = document.getElementById("reportByDateBox");
+        if (!dateRows.length) {
+          dateBox.innerHTML = `<div style="color:#536884;font-size:12.5px;padding:10px 0;">Belum ada transaksi tercatat pada periode ini.</div>`;
+        } else {
+          dateBox.innerHTML = dateRows.slice(0, 10).map(([dt, v]) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed #dbe6f5;font-size:13px;">
+              <span>📅 <b>${esc(dt)}</b> (${v.cnt} nota)</span>
+              <strong style="color:#15803d;">${rp(v.sum)}</strong>
+            </div>
+          `).join("");
+        }
+
+        // Render Tabel Transaksi
+        const tblWrap = document.getElementById("reportOrdersTableWrap");
+        if (!filtered.length) {
+          tblWrap.innerHTML = `<div style="text-align:center;color:#536884;padding:18px;font-size:13px;">Tidak ada transaksi pada periode <b>${esc(label)}</b>.</div>`;
+        } else {
+          tblWrap.innerHTML = `
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+              <thead>
+                <tr style="background:var(--blue-soft);color:var(--navy);text-align:left;">
+                  <th style="padding:8px;">Tanggal &amp; Jam</th>
+                  <th style="padding:8px;">No. Nota</th>
+                  <th style="padding:8px;">Pemesan &amp; Meja/Layanan</th>
+                  <th style="padding:8px;">Rincian Menu</th>
+                  <th style="padding:8px;">Status</th>
+                  <th style="padding:8px;text-align:right;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((o) => `
+                  <tr style="border-bottom:1px solid #e2e8f0; ${o.status === 'BATAL' ? 'opacity:0.5;text-decoration:line-through;' : ''}">
+                    <td style="padding:8px;white-space:nowrap;">${esc(o.tanggal || '')} ${esc(o.jam || '')}</td>
+                    <td style="padding:8px;font-weight:900;color:var(--navy);">${esc(o.noNota)}</td>
+                    <td style="padding:8px;"><b>${esc(o.nama)}</b><div style="font-size:11px;color:#536884;">${esc(o.meja)}</div></td>
+                    <td style="padding:8px;">${esc(o.rincianLengkap || '-')}</td>
+                    <td style="padding:8px;font-weight:800;">${esc(o.status)}</td>
+                    <td style="padding:8px;text-align:right;font-weight:900;">${rp(o.total)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
+      document.querySelectorAll("[data-rep-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeReportRange = btn.dataset.repRange;
+          document.querySelectorAll("[data-rep-range]").forEach((b) => {
+            b.className = "btn " + (b === btn ? "btn-navy" : "btn-soft");
+          });
+          renderDailyReportDashboard();
+        });
+      });
+
+      document.getElementById("reportCustomDate").addEventListener("change", (e) => {
+        if (!e.target.value) return;
+        customReportDate = e.target.value;
+        activeReportRange = "custom";
+        document.querySelectorAll("[data-rep-range]").forEach((b) => (b.className = "btn btn-soft"));
+        renderDailyReportDashboard();
+      });
+
+      document.getElementById("btnRefreshReport").addEventListener("click", loadReportOrders);
+
+      document.getElementById("btnExportReportCsv").addEventListener("click", () => {
+        const { filtered, label } = getFilteredReportOrders();
+        if (!filtered.length) return showToast("⚠️ Tidak ada data untuk diexport pada periode ini", true);
+        const header = ["Tanggal", "Jam", "NoNota", "NamaPemesan", "Meja_Layanan", "RincianPesanan", "Catatan", "Status", "TotalRp"];
+        const csvLines = [header.join(",")].concat(
+          filtered.map((o) =>
+            [o.tanggal, o.jam, o.noNota, o.nama, o.meja, o.rincianLengkap, o.catatan, o.status, o.total]
+              .map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"')
+              .join(",")
+          )
+        );
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Laporan-BoneKopi-${label.replace(/[^a-zA-Z0-9_-]/g, "_")}.csv`;
+        a.click();
+      });
+
+      document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
+
       function switchTab(activeId) {
         const map = {
           tabQueueBtn: "panelQueue",
+          tabReportBtn: "panelReport",
           tabMenuBtn: "panelMenu",
           tabInfoBtn: "panelInfo"
         };
@@ -1827,6 +2163,10 @@
       document.getElementById("tabQueueBtn").addEventListener("click", () => {
         switchTab("tabQueueBtn");
         fetchAdminQueueOrders();
+      });
+      document.getElementById("tabReportBtn").addEventListener("click", () => {
+        switchTab("tabReportBtn");
+        loadReportOrders();
       });
       document.getElementById("tabMenuBtn").addEventListener("click", () => switchTab("tabMenuBtn"));
       document.getElementById("tabInfoBtn").addEventListener("click", () => switchTab("tabInfoBtn"));
