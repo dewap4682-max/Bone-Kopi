@@ -697,41 +697,32 @@ html, body {
   max-width: 52%;
 }
 
-@keyframes floatGentle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
-}
-
 .category-bubble {
   width: 100%;
   min-width: 0;
   max-width: min(100%, 204px);
   aspect-ratio: 1 / 1;
-  border-radius: 50%;
+  height: auto;
+  border-radius: 999px;
   border: 2px solid rgba(18, 51, 102, 0.28);
   background:
     radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(246, 250, 255, 0.94) 44%, rgba(214, 231, 252, 0.9) 82%, rgba(184, 211, 245, 0.95) 100%);
   box-shadow:
-    0 12px 24px rgba(18, 51, 102, 0.14),
-    0 3px 8px rgba(18, 51, 102, 0.08),
-    inset 0 -10px 18px rgba(30, 77, 140, 0.12),
-    inset 0 6px 14px rgba(255, 255, 255, 0.96);
+    0 10px 20px rgba(18, 51, 102, 0.12),
+    inset 0 -8px 16px rgba(30, 77, 140, 0.10),
+    inset 0 5px 12px rgba(255, 255, 255, 0.95);
   position: relative;
   cursor: pointer;
-  padding: 10px 8px;
+  padding: 12px 9px 11px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.2s ease;
-  animation: floatGentle 4.8s ease-in-out infinite;
+  transition: transform 0.14s ease-out, border-color 0.14s ease-out;
   user-select: none;
+  touch-action: manipulation;
 }
-
-.bubble-wrap:nth-child(2n) .category-bubble { animation-delay: -1.6s; }
-.bubble-wrap:nth-child(3n) .category-bubble { animation-delay: -3.1s; }
-.bubble-wrap:nth-child(5n) .category-bubble { animation-delay: -0.8s; }
 
 /* Kilau Cahaya Kaca Gelembung (Specular Gloss Crescent) */
 .category-bubble::before {
@@ -836,40 +827,47 @@ html, body {
 }
 
 .bubble-cat-title {
-  font-size: clamp(11px, 3.2vw, 14px);
+  flex-shrink: 0;
+  font-size: clamp(11.5px, 3.3vw, 14px);
   font-weight: 900;
   color: var(--navy);
   letter-spacing: 0.3px;
-  line-height: 1.12;
+  line-height: 1.18;
   margin-bottom: 3px;
   padding: 0 4px;
   max-width: 92%;
   word-break: break-word;
+  overflow: visible;
 }
 
 /* Mini Preview Pilihan di Dalam Gelembung Utama (Robusta • Liberika • Arabika) */
 .bubble-mini-preview {
   display: block;
-  width: 84%;
-  max-width: 84%;
+  flex-shrink: 0;
+  width: 86%;
+  max-width: 86%;
   min-width: 0;
-  font-size: clamp(9.2px, 2.6vw, 10.5px);
+  font-size: clamp(9.5px, 2.7vw, 10.5px);
   font-weight: 700;
+  line-height: 1.35;
+  padding-bottom: 1px;
   color: var(--navy-mid);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.9;
+  opacity: 0.92;
   margin-bottom: 4px;
 }
 
 .bubble-price-tag {
+  flex-shrink: 0;
   background: var(--navy);
   color: #ffffff;
-  font-size: clamp(9.8px, 2.7vw, 11px);
+  font-size: clamp(10px, 2.8vw, 11px);
   font-weight: 800;
-  padding: 2.5px 9px;
-  max-width: 90%;
+  line-height: 1.25;
+  padding: 3px 9px;
+  max-width: 92%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -884,13 +882,12 @@ html, body {
 .bubble-bloom-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(9, 27, 56, 0.62);
-  backdrop-filter: blur(5px);
+  background: rgba(9, 27, 56, 0.72);
   z-index: 115;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 12px;
 }
 .bubble-bloom-backdrop.hidden {
   display: none;
@@ -981,45 +978,53 @@ html, body {
 
 /* Kluster Gelembung Pilihan di Dalam (Robusta, Liberika, Arabika) */
 .sub-bubbles-cluster {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  padding: 8px 2px 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  gap: 14px 12px;
+  padding: 8px 2px 8px;
+  width: 100%;
+}
+
+/* Bila jumlah varian ganjil (misal 3 varian: Robusta, Liberika, Arabika), gelembung terakhir rapi di tengah */
+.sub-bubbles-cluster > .sub-choice-bubble:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  max-width: 158px;
 }
 
 @keyframes subPopIn {
-  0% { transform: scale(0.6) translateY(12px); opacity: 0; }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .sub-choice-bubble {
-  width: 134px;
-  height: 134px;
-  border-radius: 50%;
+  width: 100%;
+  min-width: 0;
+  max-width: 158px;
+  min-height: 148px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
   border: 2px solid rgba(18, 51, 102, 0.32);
   background:
     radial-gradient(circle at 30% 25%, #ffffff 0%, #f5f9ff 52%, #d4e6fc 95%);
   box-shadow:
-    0 10px 22px rgba(18, 51, 102, 0.15),
-    inset 0 -6px 12px rgba(30, 77, 140, 0.12),
+    0 8px 18px rgba(18, 51, 102, 0.14),
+    inset 0 -5px 10px rgba(30, 77, 140, 0.10),
     inset 0 4px 10px rgba(255, 255, 255, 0.98);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 9px;
+  padding: 12px 10px;
   position: relative;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, border-color 0.2s;
-  animation: subPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  touch-action: manipulation;
+  transition: transform 0.12s ease-out, border-color 0.12s ease-out;
+  animation: subPopIn 0.16s ease-out backwards;
 }
-
-.sub-choice-bubble:nth-child(1) { animation-delay: 0.03s; }
-.sub-choice-bubble:nth-child(2) { animation-delay: 0.09s; }
-.sub-choice-bubble:nth-child(3) { animation-delay: 0.15s; }
-.sub-choice-bubble:nth-child(4) { animation-delay: 0.21s; }
 
 /* Kilau Gelembung Kecil */
 .sub-choice-bubble::before {
@@ -1035,13 +1040,13 @@ html, body {
   pointer-events: none;
 }
 
-.sub-choice-bubble:hover,
-.sub-choice-bubble:active {
-  transform: scale(1.08);
+.sub-choice-bubble:hover {
+  transform: scale(1.04);
   border-color: var(--navy);
-  box-shadow:
-    0 14px 28px rgba(18, 51, 102, 0.25),
-    inset 0 -6px 14px rgba(18, 51, 102, 0.16);
+}
+.sub-choice-bubble:active {
+  transform: scale(0.96);
+  border-color: var(--navy);
 }
 
 .sub-choice-bubble.in-cart {
@@ -1057,46 +1062,52 @@ html, body {
 }
 
 .sub-bubble-photo {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid #ffffff;
   box-shadow: 0 0 0 1.5px var(--blue-line), 0 3px 8px rgba(18, 51, 102, 0.16);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   flex-shrink: 0;
 }
 
 .sub-bubble-bean {
+  flex-shrink: 0;
   color: var(--wood-dark);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .sub-bubble-name {
-  font-size: 13.5px;
+  flex-shrink: 0;
+  display: block;
+  font-size: 13px;
   font-weight: 900;
   color: var(--ink);
-  line-height: 1.15;
+  line-height: 1.22;
   margin-bottom: 5px;
-  max-width: 104px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  width: 92%;
+  max-width: 92%;
+  word-break: break-word;
+  overflow: visible;
 }
 
 .sub-bubble-price {
+  flex-shrink: 0;
   background: var(--navy);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 2.5px 9px;
+  line-height: 1.25;
+  padding: 3px 10px;
   border-radius: 999px;
 }
 
 .sub-bubble-action-hint {
+  flex-shrink: 0;
   font-size: 10px;
   font-weight: 800;
+  line-height: 1.2;
   color: var(--navy-mid);
   margin-top: 3px;
 }
@@ -1187,7 +1198,7 @@ html, body {
 .menu-item-row.sold-out { opacity: 0.52; }
 .bean-bullet { width: 13px; height: 13px; flex-shrink: 0; color: var(--wood-dark); }
 .item-photo-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; border: 1px solid var(--blue-line); }
-.item-name-wrap { display: flex; align-items: baseline; flex: 1; min-width: 0; overflow: hidden; }
+.item-name-wrap { display: flex; align-items: baseline; flex: 1; min-width: 0; flex-wrap: wrap; }
 .item-name { font-weight: 700; font-size: 14.5px; color: var(--ink); padding-right: 6px; }
 .item-dots { flex: 1; border-bottom: 2px dotted var(--blue-line); min-width: 14px; margin-bottom: 4px; }
 .price-pill {
@@ -1287,8 +1298,7 @@ html, body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(9, 25, 52, 0.62);
-  backdrop-filter: blur(3px);
+  background: rgba(9, 25, 52, 0.7);
   z-index: 130;
   display: flex;
   align-items: flex-end;
@@ -1647,11 +1657,23 @@ button, .category-bubble, .sub-choice-bubble, .delivery-card {
     padding: 9px 6px 8px;
   }
   .sub-bubbles-cluster {
-    gap: 10px;
+    gap: 12px 10px;
   }
   .sub-choice-bubble {
-    width: 122px;
-    height: 122px;
+    width: 100%;
+    max-width: 150px;
+    min-height: 144px;
+    height: auto;
+    padding: 11px 8px;
+  }
+  .sub-bubble-photo {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 4px;
+  }
+  .sub-bubble-name {
+    font-size: 12.5px;
+    line-height: 1.2;
   }
   .delivery-card {
     flex-wrap: wrap;
@@ -1773,12 +1795,22 @@ button, .category-bubble, .sub-choice-bubble, .delivery-card {
 
   /* Modal Gelembung Varian & Checkout lebih luas di Tablet/Laptop */
   .bubble-bloom-pod {
-    max-width: 600px;
+    max-width: 620px;
     padding: 24px 24px 26px;
   }
+  .sub-bubbles-cluster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .sub-bubbles-cluster > .sub-choice-bubble:last-child:nth-child(odd) {
+    grid-column: auto;
+    max-width: 170px;
+  }
   .sub-choice-bubble {
-    width: 146px;
-    height: 146px;
+    width: 100%;
+    max-width: 170px;
+    min-height: 160px;
+    height: auto;
   }
   .sub-bubble-photo {
     width: 52px;

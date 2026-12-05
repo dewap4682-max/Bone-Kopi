@@ -385,6 +385,12 @@
     } catch (e) {}
   }
 
+  let lastMenuSignature = JSON.stringify({
+    nama: CFG.namaUtama,
+    sub: CFG.subNama,
+    kat: CFG.kategoriMenu
+  });
+
   async function syncMenuFromGoogleSheet() {
     const scriptUrl = (CFG.googleScriptUrl || "").trim();
     if (!scriptUrl) return;
@@ -406,11 +412,20 @@
         try {
           localStorage.setItem(CUSTOM_CFG_KEY, JSON.stringify(CFG));
         } catch (e) {}
+
+        const nextSignature = JSON.stringify({
+          nama: CFG.namaUtama,
+          sub: CFG.subNama,
+          kat: CFG.kategoriMenu
+        });
         initHeaderAndTable();
         renderStoreStatusUI();
         renderLiveQueueBoard();
-        renderMenu();
-        if (state.openedBubbleKatId) renderBloomModal(state.openedBubbleKatId);
+        if (nextSignature !== lastMenuSignature) {
+          lastMenuSignature = nextSignature;
+          renderMenu();
+          if (state.openedBubbleKatId) renderBloomModal(state.openedBubbleKatId);
+        }
       }
     } catch (err) {}
   }
@@ -2038,9 +2053,15 @@
   }
 
   function bindEvents() {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    let searchTimer = null;
     document.getElementById("searchInput").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
-      renderMenu();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(renderMenu, 90);
     });
 
     const refreshQueueBtn = document.getElementById("refreshQueueBtn");
