@@ -2142,8 +2142,11 @@
   }
 
   function bindEvents() {
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    // Shortcut Android Home Screen (#nota langsung buka modal riwayat nota)
+    if (window.location.hash === "#nota") {
+      setTimeout(() => {
+        try { openHistoryModal(); } catch (_) {}
+      }, 120);
     }
 
     let searchTimer = null;

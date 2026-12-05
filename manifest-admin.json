@@ -1,0 +1,59 @@
+{
+  "id": "./admin.html?app=bone-kopi-admin",
+  "name": "Admin Kasir - BONE KOPI",
+  "short_name": "Admin BONE KOPI",
+  "description": "Aplikasi Native Kasir & Admin BONE KOPI: Antrean Live, Bunyi Bel Pesanan Baru, Laporan Harian Omzet, dan Kelola Menu.",
+  "lang": "id-ID",
+  "dir": "ltr",
+  "start_url": "./admin.html?pwa=admin",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#091e3e",
+  "theme_color": "#091e3e",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    {
+      "src": "./icons/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/admin-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Antrean Kasir Live",
+      "short_name": "Antrean",
+      "description": "Pantau pesanan masuk & panggil nomor antrean",
+      "url": "./admin.html?pwa=admin&tab=queue",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Laporan Harian & Omzet",
+      "short_name": "Laporan",
+      "description": "Rekap pemasukan harian & ekspor CSV",
+      "url": "./admin.html?pwa=admin&tab=report",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Kelola Menu & Harga",
+      "short_name": "Menu",
+      "description": "Ubah harga, stok habis, & foto menu",
+      "url": "./admin.html?pwa=admin&tab=menu",
+      "icons": [{ "src": "./icons/admin-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -2,8 +2,17 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login Admin - BONE KOPI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Admin Kasir - BONE KOPI</title>
+  <meta name="description" content="Aplikasi Native Kasir & Admin BONE KOPI: Antrean Live, Bel Pesanan Otomatis, Laporan Harian Omzet & Kelola Menu." />
+  <meta name="theme-color" content="#091e3e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Admin BONE KOPI" />
+  <link rel="manifest" href="manifest-admin.json" />
+  <link rel="icon" type="image/png" href="icons/favicon-admin.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-admin.png" />
   <style>
     :root {
       --navy-dark: #091e3e;
@@ -105,7 +114,10 @@
     .back-menu-link { font-size: 13px; font-weight: 700; color: var(--navy-mid); text-decoration: none; }
 
     /* AREA ADMIN */
-    .admin-shell { display: none; padding: 16px 14px 115px; }
+    .admin-shell {
+      display: none;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(150px + env(safe-area-inset-bottom, 0px));
+    }
     .admin-shell.unlocked { display: block; }
     .container { max-width: 1060px; margin: 0 auto; }
 
@@ -425,7 +437,7 @@
 
     .save-bar {
       position: fixed;
-      bottom: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 24px);
@@ -442,10 +454,20 @@
       box-shadow: 0 12px 30px rgba(11, 35, 71, 0.3);
       z-index: 100;
     }
+    @media (max-width: 680px) {
+      .save-bar {
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 12px;
+      }
+      .admin-tabs {
+        display: none;
+      }
+    }
     .save-bar.unlocked { display: flex; }
+    .save-bar.tab-hidden { display: none !important; }
     .toast-msg {
       position: fixed;
-      top: 16px;
+      top: calc(16px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%);
       background: #15803d;
@@ -460,7 +482,7 @@
     }
   </style>
 </head>
-<body>
+<body data-pwa-role="admin">
   <div class="toast-msg" id="toastMsg">✅ Perubahan berhasil disimpan!</div>
   <!-- Input file tersembunyi untuk Upload Foto dari Galeri HP / Laptop -->
   <input type="file" id="hiddenPhotoFileInput" accept="image/*" style="display:none;" />
@@ -468,9 +490,9 @@
   <!-- LAYAR GEMBOK PIN KHUSUS ADMIN -->
   <div class="lock-screen" id="adminLockScreen">
     <form class="lock-card" id="pinLoginForm">
-      <div class="lock-icon-orb">🔒</div>
-      <h2>Area Khusus Admin</h2>
-      <p>Masukkan PIN Admin Bone Kopi untuk mengelola antrean pesanan, foto gelembung, jam buka & harga.</p>
+      <img src="icons/admin-192.png" alt="Admin BONE KOPI" style="width:72px; height:72px; border-radius:18px; margin:0 auto 10px; display:block; box-shadow:0 8px 22px rgba(9,30,62,0.22);" />
+      <h2>Admin Kasir — BONE KOPI</h2>
+      <p>Masukkan PIN Admin untuk membuka antrean kasir live, bunyi bel otomatis, laporan harian &amp; kelola menu.</p>
 
       <div class="lock-err" id="lockErrorMsg">❌ PIN Admin salah! Akses ditolak.</div>
 
@@ -485,21 +507,48 @@
         required
       />
 
-      <button type="submit" class="unlock-btn" id="unlockSubmitBtn">🔓 Masuk Halaman Admin</button>
-      <a href="index.html" class="back-menu-link">← Kembali ke Menu Pelanggan</a>
+      <label style="display:flex; align-items:center; justify-content:center; gap:7px; font-size:12.5px; font-weight:700; color:#334e68; margin-bottom:12px; cursor:pointer;">
+        <input type="checkbox" id="rememberDevicePinChk" checked style="width:16px; height:16px; accent-color:var(--navy);" />
+        <span>Ingat PIN di Aplikasi Kasir HP Ini</span>
+      </label>
+
+      <button type="submit" class="unlock-btn" id="unlockSubmitBtn">🔓 Masuk Aplikasi Admin</button>
+
+      <button
+        type="button"
+        data-pwa-install-btn
+        data-hide-when-installed="1"
+        style="width:100%; padding:11px 14px; border-radius:999px; border:2px solid #f59e0b; background:#fffbeb; color:#92400e; font-size:13px; font-weight:900; cursor:pointer; margin-bottom:12px;"
+      >
+        📲 Install Aplikasi Native Admin di HP Ini
+      </button>
+
+      <a href="index.html" class="back-menu-link">← Buka Aplikasi Pelanggan</a>
     </form>
   </div>
 
   <!-- AREA ADMIN UTAMA -->
   <div class="admin-shell" id="adminShell">
     <div class="container">
+      <!-- Banner Install Aplikasi Native Admin (Otomatis hilang jika sudah diinstall standalone) -->
+      <div class="bk-install-banner admin-theme hidden" data-pwa-install-wrap>
+        <img src="icons/admin-192.png" alt="Admin BONE KOPI" class="bk-install-icon" />
+        <div class="bk-install-text">
+          <div class="bk-install-title">📲 Pasang Aplikasi Native "Admin BONE KOPI"</div>
+          <div class="bk-install-sub">Terpisah dari app pelanggan! Dilengkapi bel otomatis pesanan masuk &amp; layar kasir anti-mati.</div>
+        </div>
+        <button type="button" class="bk-install-cta" data-pwa-install-btn>Install Admin</button>
+        <button type="button" class="bk-install-dismiss" data-pwa-dismiss-btn aria-label="Tutup">×</button>
+      </div>
+
       <header class="top-header">
         <div>
-          <h1>⚙️ Dashboard Kasir & Admin — BONE KOPI</h1>
-          <p>Kelola nomor pesanan yang sedang dikerjakan, foto gelembung, jam buka & harga.</p>
+          <h1>⚙️ Aplikasi Kasir &amp; Admin — BONE KOPI</h1>
+          <p>Pantau pesanan masuk real-time, bunyi bel kasir, laporan harian &amp; kelola menu.</p>
         </div>
         <div class="nav-links">
-          <a href="index.html" class="nav-btn">👁️ Lihat Menu Depan</a>
+          <button type="button" class="nav-btn" data-pwa-install-btn data-hide-when-installed="1" style="background:#fbbf24; color:#091e3e; border-color:#fbbf24; font-weight:900;">📲 Install App Admin</button>
+          <a href="index.html" class="nav-btn">👁️ Menu Pelanggan</a>
           <a href="qr-meja.html" class="nav-btn">🖨️ Cetak QR Meja</a>
           <button type="button" class="nav-btn pin-shortcut" id="jumpChangePinBtn">🔑 Ganti PIN</button>
           <button type="button" class="nav-btn logout" id="lockLogoutBtn">🔒 Kunci Admin</button>
@@ -542,7 +591,12 @@
               <h3 style="margin:0; color:var(--navy); font-size:16px;">👨‍🍳 Atur Nomor Pesanan yang "Sedang Dikerjakan"</h3>
               <div style="font-size:12px; color:#536884;">Nomor yang ditandai <b>Sedang Dikerjakan</b> langsung tampil besar di halaman depan semua HP pelanggan!</div>
             </div>
-            <button type="button" class="btn btn-navy" id="refreshAdminQueueBtn">🔄 Muat Pesanan Terbaru</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-navy" id="refreshAdminQueueBtn">🔄 Muat Pesanan Terbaru</button>
+              <button type="button" class="btn btn-danger-outline" id="clearTodaySampleBtn" title="Hapus seluruh transaksi contoh/uji coba hari ini & kembalikan urutan nota ke #001">
+                🧹 Hapus Transaksi Contoh Hari Ini &amp; Reset #001
+              </button>
+            </div>
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -554,6 +608,13 @@
             />
             <button type="button" class="btn btn-amber" id="saveManualServingBtn">📢 Tampilkan Nomor Manual</button>
             <button type="button" class="btn btn-soft" id="clearManualServingBtn">Kosongkan</button>
+          </div>
+
+          <!-- Bar Fitur Native Kasir: Bel Otomatis & Layar Anti-Mati -->
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--blue-line);">
+            <button type="button" class="btn btn-green" id="toggleAutoBellBtn">🔔 Bel Otomatis: AKTIF (Cek Tiap 12 dtk)</button>
+            <button type="button" class="btn btn-soft" id="testCashierBellBtn">🔊 Tes Bunyi Bel</button>
+            <button type="button" class="btn btn-soft" id="toggleWakeLockBtn">☀️ Jaga Layar Kasir Tetap Nyala</button>
           </div>
         </div>
 
@@ -832,11 +893,34 @@
     </div>
   </div>
 
+  <!-- Bar Navigasi Bawah Native Khusus HP Kasir/Admin -->
+  <nav class="bk-admin-bottom-nav" id="adminBottomNav" aria-label="Navigasi Kasir">
+    <button type="button" class="bk-adm-nav-item active" data-mob-tab="tabQueueBtn">
+      <span class="ico">🛎️</span>
+      <span>Antrean</span>
+      <span class="bk-adm-badge" id="mobQueueBadge">0</span>
+    </button>
+    <button type="button" class="bk-adm-nav-item" data-mob-tab="tabReportBtn">
+      <span class="ico">📊</span>
+      <span>Laporan</span>
+    </button>
+    <button type="button" class="bk-adm-nav-item" data-mob-tab="tabMenuBtn">
+      <span class="ico">🫧</span>
+      <span>Menu</span>
+    </button>
+    <button type="button" class="bk-adm-nav-item" data-mob-tab="tabInfoBtn">
+      <span class="ico">⚙️</span>
+      <span>Warung</span>
+    </button>
+  </nav>
+
   <script src="menu-config.js"></script>
+  <script src="pwa-native.js?v=6"></script>
   <script>
     (function () {
       const STORAGE_KEY = "warung_custom_config_v1";
       const SESSION_PIN_KEY = "warung_verified_session_pin";
+      const SAVED_DEVICE_PIN_KEY = "bonekopi_admin_device_pin_v1";
       const PRESETS = window.WARUNG_PRESET_PHOTOS || {};
 
       const PRESET_LIST = [
@@ -853,13 +937,22 @@
         { key: "none", label: "🎨 Tanpa Foto (Pakai Ikon Garis)" }
       ];
 
-      let verifiedPin = sessionStorage.getItem(SESSION_PIN_KEY) || "";
+      let verifiedPin =
+        sessionStorage.getItem(SESSION_PIN_KEY) ||
+        localStorage.getItem(SAVED_DEVICE_PIN_KEY) ||
+        "";
       let failedAttempts = 0;
       let workingCfg = loadInitialConfig();
       let adminQueueData = { ordersToday: [], manualNowServing: "" };
       let openExtraKey = null;
       let openCatPhotoIdx = null;
       let pendingUploadCallback = null;
+      let autoBellEnabled = localStorage.getItem("bonekopi_auto_bell") !== "0";
+      let wakeLockActive = false;
+      let knownNotaSet = new Set();
+      let initialQueueSeeded = false;
+      let autoPollTimer = null;
+      let currentTabId = "tabQueueBtn";
 
       function loadInitialConfig() {
         const base = JSON.parse(JSON.stringify(window.WARUNG_CONFIG || {}));
@@ -982,6 +1075,12 @@
             if (verifyData && verifyData.ok) {
               verifiedPin = pinCandidate;
               sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+              const remChk = document.getElementById("rememberDevicePinChk");
+              if (remChk && remChk.checked) {
+                localStorage.setItem(SAVED_DEVICE_PIN_KEY, verifiedPin);
+              } else {
+                localStorage.removeItem(SAVED_DEVICE_PIN_KEY);
+              }
               Object.assign(workingCfg, cloudInfo);
               workingCfg.googleScriptUrl = scriptUrl;
               workingCfg.kategoriMenu = cloudMenu;
@@ -993,6 +1092,7 @@
               localStorage.setItem(STORAGE_KEY, JSON.stringify(workingCfg));
               unlockAdminUI();
             } else {
+              localStorage.removeItem(SAVED_DEVICE_PIN_KEY);
               failedAttempts++;
               if (failedAttempts >= 5) setTimeout(() => { failedAttempts = 0; }, 30000);
               errEl.textContent = "❌ PIN Admin salah! Akses ditolak.";
@@ -1003,11 +1103,13 @@
             errEl.style.display = "block";
           } finally {
             btn.disabled = false;
-            btn.textContent = "🔓 Masuk Halaman Admin";
+            btn.textContent = "🔓 Masuk Aplikasi Admin";
           }
         } else {
           verifiedPin = pinCandidate;
           sessionStorage.setItem(SESSION_PIN_KEY, verifiedPin);
+          const remChk = document.getElementById("rememberDevicePinChk");
+          if (remChk && remChk.checked) localStorage.setItem(SAVED_DEVICE_PIN_KEY, verifiedPin);
           unlockAdminUI();
         }
       }
@@ -1016,20 +1118,42 @@
         document.getElementById("adminLockScreen").style.display = "none";
         document.getElementById("adminShell").classList.add("unlocked");
         document.getElementById("adminSaveBar").classList.add("unlocked");
-        document.title = "Dashboard Kasir & Admin - BONE KOPI";
+        document.body.classList.add("admin-unlocked");
+        document.title = "Admin Kasir - BONE KOPI";
         fillInfoInputs();
         updateModeButtonsUI();
         renderAdminQueue();
         renderCategories();
+
+        // Buka tab sesuai shortcut PWA Android (?tab=report / menu / info / queue)
+        const urlTab = new URLSearchParams(window.location.search).get("tab");
+        if (urlTab === "report") {
+          switchTab("tabReportBtn");
+          loadReportOrders();
+        } else if (urlTab === "menu") {
+          switchTab("tabMenuBtn");
+        } else if (urlTab === "info") {
+          switchTab("tabInfoBtn");
+        } else {
+          switchTab("tabQueueBtn");
+        }
+
         fetchAdminQueueOrders();
+        startCashierAutoPolling();
       }
 
       function lockAdminUI() {
         verifiedPin = "";
         sessionStorage.removeItem(SESSION_PIN_KEY);
+        localStorage.removeItem(SAVED_DEVICE_PIN_KEY);
+        if (autoPollTimer) {
+          clearInterval(autoPollTimer);
+          autoPollTimer = null;
+        }
         document.getElementById("loginPinInput").value = "";
         document.getElementById("adminShell").classList.remove("unlocked");
         document.getElementById("adminSaveBar").classList.remove("unlocked");
+        document.body.classList.remove("admin-unlocked");
         document.getElementById("adminLockScreen").style.display = "flex";
       }
 
@@ -1070,6 +1194,7 @@
           });
           const data = await res.json();
           if (data && data.ok && data.adminQueue) {
+            checkAndRingNewOrders(data.adminQueue.ordersToday || []);
             adminQueueData = data.adminQueue;
             renderAdminQueue();
           }
@@ -1079,11 +1204,103 @@
         }
       }
 
+      function checkAndRingNewOrders(incomingList) {
+        const currentNotas = incomingList.map((o) => String(o.noNota || "") + "@" + String(o.jam || ""));
+        if (!initialQueueSeeded) {
+          currentNotas.forEach((k) => knownNotaSet.add(k));
+          initialQueueSeeded = true;
+          return;
+        }
+        const brandNew = incomingList.filter((o) => {
+          const key = String(o.noNota || "") + "@" + String(o.jam || "");
+          return !knownNotaSet.has(key);
+        });
+        currentNotas.forEach((k) => knownNotaSet.add(k));
+
+        if (brandNew.length > 0 && autoBellEnabled && window.BoneKopiPWA) {
+          window.BoneKopiPWA.playCashierChime();
+          const newest = brandNew[0];
+          const title = `🔔 Pesanan Baru ${newest.noNota || ""}!`;
+          const body = `${newest.nama || "Pelanggan"} (${newest.meja || "-"}) • Rp ${Number(newest.total || 0).toLocaleString("id-ID")}`;
+          window.BoneKopiPWA.sendCashierSystemNotification(title, body);
+          showToast(`${title} — ${newest.nama || ""}`);
+        }
+      }
+
+      function startCashierAutoPolling() {
+        if (autoPollTimer) clearInterval(autoPollTimer);
+        updateAutoBellBtnUI();
+        autoPollTimer = setInterval(() => {
+          if (!verifiedPin || document.hidden === true && !autoBellEnabled) return;
+          fetchAdminQueueOrders();
+        }, 12000);
+      }
+
+      function updateAutoBellBtnUI() {
+        const b = document.getElementById("toggleAutoBellBtn");
+        if (!b) return;
+        b.className = "btn " + (autoBellEnabled ? "btn-green" : "btn-soft");
+        b.textContent = autoBellEnabled
+          ? "🔔 Bel Otomatis: AKTIF (Cek Tiap 12 dtk)"
+          : "🔕 Bel Otomatis: NONAKTIF";
+      }
+
+      document.getElementById("toggleAutoBellBtn").addEventListener("click", async () => {
+        autoBellEnabled = !autoBellEnabled;
+        localStorage.setItem("bonekopi_auto_bell", autoBellEnabled ? "1" : "0");
+        updateAutoBellBtnUI();
+        if (autoBellEnabled && window.BoneKopiPWA) {
+          window.BoneKopiPWA.playCashierChime();
+          await window.BoneKopiPWA.requestNotificationPermission();
+          showToast("🔔 Bel otomatis & pantau pesanan aktif!");
+        }
+      });
+
+      document.getElementById("testCashierBellBtn").addEventListener("click", async () => {
+        if (window.BoneKopiPWA) {
+          window.BoneKopiPWA.playCashierChime();
+          await window.BoneKopiPWA.requestNotificationPermission();
+          showToast("🔊 Ting-Tong! Suara bel kasir siap.");
+        }
+      });
+
+      document.getElementById("toggleWakeLockBtn").addEventListener("click", async () => {
+        if (!window.BoneKopiPWA) return;
+        wakeLockActive = !wakeLockActive;
+        const ok = await window.BoneKopiPWA.toggleWakeLock(wakeLockActive);
+        wakeLockActive = ok;
+        const b = document.getElementById("toggleWakeLockBtn");
+        b.className = "btn " + (wakeLockActive ? "btn-amber" : "btn-soft");
+        b.textContent = wakeLockActive
+          ? "☀️ Layar Kasir Dijaga Tetap Nyala"
+          : "☀️ Jaga Layar Kasir Tetap Nyala";
+        showToast(
+          wakeLockActive
+            ? "☀️ Layar HP/Tablet kasir tidak akan meredup otomatis!"
+            : "Mode jaga layar dimatikan."
+        );
+      });
+
       function renderAdminQueue() {
         const wrap = document.getElementById("adminQueueListWrap");
         document.getElementById("manualNowServingInput").value = adminQueueData.manualNowServing || "";
 
         const list = Array.isArray(adminQueueData.ordersToday) ? adminQueueData.ordersToday : [];
+        if (!initialQueueSeeded && list.length > 0) {
+          list.forEach((o) => knownNotaSet.add(String(o.noNota || "") + "@" + String(o.jam || "")));
+          initialQueueSeeded = true;
+        }
+
+        // Update badge antrean aktif pada navigasi bawah HP
+        const activeCount = list.filter((o) => {
+          const st = String(o.status || "MENUNGGU").toUpperCase();
+          return !st.includes("SELESAI") && !st.includes("BATAL");
+        }).length;
+        const badgeEl = document.getElementById("mobQueueBadge");
+        if (badgeEl) {
+          badgeEl.textContent = String(activeCount);
+          badgeEl.classList.toggle("show", activeCount > 0);
+        }
         if (list.length === 0) {
           wrap.innerHTML = `
             <div style="text-align:center; padding:28px 16px; background:#ffffff; border:2px dashed var(--blue-line); border-radius:15px; color:#536884;">
@@ -1132,6 +1349,9 @@
                   <button type="button" class="btn btn-danger-outline" data-upd-order="${ord.rowNumber || ""}::${esc(ord.noNota)}::BATAL">
                     ❌ Batal
                   </button>
+                  <button type="button" class="btn btn-danger-outline" style="background:#fee2e2;" data-del-order="${ord.rowNumber || ""}::${esc(ord.noNota)}::${esc(ord.tanggal || "")}">
+                    🗑️ Hapus Baris
+                  </button>
                 </div>
               </div>
             `;
@@ -1146,7 +1366,93 @@
             await sendOrderStatusUpdate({ rowNumber: Number(rowNum || 0), noNota, newStatus });
           });
         });
+
+        wrap.querySelectorAll("[data-del-order]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const [rowNum, noNota, tanggal] = btn.dataset.delOrder.split("::");
+            if (!confirm(`Hapus permanen data transaksi ${noNota} dari Google Sheet?`)) return;
+            btn.disabled = true;
+            btn.textContent = "⏳ Menghapus...";
+            await deleteOrderFromSheet({ rowNumber: Number(rowNum || 0), noNota, tanggal });
+          });
+        });
       }
+
+      async function deleteOrderFromSheet(payload) {
+        // Hapus juga dari buku besar lokal bila ada
+        try {
+          const lRaw = localStorage.getItem("bonekopi_ledger_v1");
+          if (lRaw) {
+            const filtered = JSON.parse(lRaw).filter((x) => x.noNota !== payload.noNota);
+            localStorage.setItem("bonekopi_ledger_v1", JSON.stringify(filtered));
+          }
+        } catch (_) {}
+
+        const scriptUrl = (workingCfg.googleScriptUrl || "").trim();
+        if (!scriptUrl) {
+          adminQueueData.ordersToday = (adminQueueData.ordersToday || []).filter((x) => x.noNota !== payload.noNota);
+          renderAdminQueue();
+          showToast("🗑️ Transaksi dihapus!");
+          return;
+        }
+        try {
+          const res = await fetch(scriptUrl, {
+            method: "POST",
+            redirect: "follow",
+            body: JSON.stringify(Object.assign({ action: "deleteOrder", pin: verifiedPin }, payload))
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            if (data.adminQueue) adminQueueData = data.adminQueue;
+            if (Array.isArray(data.allOrders)) allReportOrders = data.allOrders;
+            renderAdminQueue();
+            renderDailyReportDashboard();
+            showToast("🗑️ Data transaksi berhasil dihapus permanen!");
+          } else {
+            showToast("⚠️ Pasang Code.gs terbaru dulu agar fitur hapus aktif di Google Sheet.", true);
+          }
+        } catch (e) {
+          showToast("⚠️ Gagal menghubungi server Google Sheet.", true);
+        }
+      }
+
+      document.getElementById("clearTodaySampleBtn").addEventListener("click", async () => {
+        if (!confirm("Hapus SEMUA transaksi contoh/uji coba HARI INI dari Google Sheet & kembalikan nomor nota berikutnya ke #001?")) return;
+        localStorage.removeItem("bonekopi_ledger_v1");
+        localStorage.removeItem("warung_riwayat_nota");
+        localStorage.setItem("warung_seq_num", "0");
+
+        const scriptUrl = (workingCfg.googleScriptUrl || "").trim();
+        const btn = document.getElementById("clearTodaySampleBtn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Membersihkan...";
+        try {
+          if (scriptUrl) {
+            const res = await fetch(scriptUrl, {
+              method: "POST",
+              redirect: "follow",
+              body: JSON.stringify({ action: "clearTransactions", scope: "today", pin: verifiedPin })
+            });
+            const data = await res.json();
+            if (data && data.ok) {
+              if (data.adminQueue) adminQueueData = data.adminQueue;
+              if (Array.isArray(data.allOrders)) allReportOrders = data.allOrders;
+              renderAdminQueue();
+              renderDailyReportDashboard();
+              showToast("✅ Semua data contoh hari ini bersih & urutan nota kembali ke #001!");
+              return;
+            }
+          }
+          adminQueueData.ordersToday = [];
+          renderAdminQueue();
+          showToast("✅ Antrean lokal dibersihkan! (Perbarui Code.gs untuk hapus baris di Google Sheet)");
+        } catch (e) {
+          showToast("⚠️ Gagal terhubung ke Apps Script.", true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "🧹 Hapus Transaksi Contoh Hari Ini & Reset #001";
+        }
+      });
 
       async function sendOrderStatusUpdate(payload) {
         const scriptUrl = (workingCfg.googleScriptUrl || "").trim();
@@ -2148,6 +2454,7 @@
       document.getElementById("btnPrintReport").addEventListener("click", () => window.print());
 
       function switchTab(activeId) {
+        currentTabId = activeId;
         const map = {
           tabQueueBtn: "panelQueue",
           tabReportBtn: "panelReport",
@@ -2158,7 +2465,26 @@
           document.getElementById(btnId).classList.toggle("active", btnId === activeId);
           document.getElementById(map[btnId]).style.display = btnId === activeId ? "block" : "none";
         });
+        document.querySelectorAll("[data-mob-tab]").forEach((mb) => {
+          mb.classList.toggle("active", mb.dataset.mobTab === activeId);
+        });
+        // Tampilkan bar simpan melayang hanya saat di tab Menu atau Pengaturan Warung agar layar Antrean & Laporan lega
+        const saveBar = document.getElementById("adminSaveBar");
+        if (saveBar) {
+          const showSave = activeId === "tabMenuBtn" || activeId === "tabInfoBtn";
+          saveBar.classList.toggle("tab-hidden", !showSave);
+        }
       }
+
+      document.querySelectorAll("[data-mob-tab]").forEach((mb) => {
+        mb.addEventListener("click", () => {
+          const targetId = mb.dataset.mobTab;
+          switchTab(targetId);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (targetId === "tabQueueBtn") fetchAdminQueueOrders();
+          if (targetId === "tabReportBtn") loadReportOrders();
+        });
+      });
 
       document.getElementById("tabQueueBtn").addEventListener("click", () => {
         switchTab("tabQueueBtn");

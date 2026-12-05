@@ -186,7 +186,7 @@
     <div class="control-grid">
       <div>
         <label for="baseUrlInput">Alamat Link Web GitHub Pages Anda</label>
-        <input type="url" id="baseUrlInput" placeholder="https://username.github.io/bone-kopi/" />
+        <input type="url" id="baseUrlInput" placeholder="https://dewap4682-max.github.io/Bone-Kopi/" />
       </div>
       <div>
         <label for="tableCountInput">Jumlah Meja</label>
@@ -214,8 +214,11 @@
       const tableCountInput = document.getElementById("tableCountInput");
       const grid = document.getElementById("qrCardsGrid");
 
-      // Deteksi otomatis URL aktif
-      const autoBase = window.location.href.split("?")[0].replace(/qr-meja\.html$/i, "");
+      // Deteksi otomatis URL aktif (default ke https://dewap4682-max.github.io/Bone-Kopi/ bila dibuka dari lokal/preview)
+      const rawAuto = window.location.href.split("?")[0].replace(/qr-meja\.html$/i, "");
+      const autoBase = rawAuto.includes("github.io")
+        ? rawAuto
+        : "https://dewap4682-max.github.io/Bone-Kopi/";
       baseUrlInput.value = autoBase;
       if (CFG.jumlahMeja) tableCountInput.value = CFG.jumlahMeja;
 
@@ -227,7 +230,12 @@
         const count = Math.min(60, Math.max(1, Number(tableCountInput.value) || 12));
         const list = [];
 
-        // Tambahkan 1 QR Bungkus + 1 QR Pesan Antar (Kurir) + QR Meja 1..N
+        // 1 QR Install Aplikasi Native Pelanggan + 1 QR Bungkus + 1 QR Pesan Antar + QR Meja 1..N
+        list.push({
+          badge: "📲 INSTALL APLIKASI BONE KOPI",
+          url: `${base}?pwa=pelanggan`,
+          steps: "1. Scan QR pakai Kamera HP<br/>2. Ketuk Tombol <b>Install Aplikasi</b><br/>3. Pesan Cepat dari Layar Utama HP!"
+        });
         list.push({
           badge: "PESAN BUNGKUS / TAKEAWAY",
           url: `${base}?meja=Bungkus`,
