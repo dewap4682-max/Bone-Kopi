@@ -172,7 +172,7 @@
   function evaluateStoreStatus() {
     const mode = String(CFG.modeToko || "auto").toLowerCase();
     const holidayMsg = CFG.pesanLibur || "Mohon maaf Bone Kopi hari ini libur.";
-    const scheduleLabel = CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00";
+    const scheduleLabel = CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 00.00";
 
     if (mode === "libur") {
       return { state: "holiday", isHoliday: true, isOpen: false, message: holidayMsg, scheduleLabel };
@@ -636,7 +636,7 @@
     if (sloganWrap) sloganWrap.style.display = CFG.slogan ? "block" : "none";
     document.getElementById("cashierNoticeText").textContent = CFG.pesanBayarKasir || "";
     document.getElementById("warungSubInfo").textContent =
-      `Buka ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00"} • ` + (CFG.metodeBayarInfo || "");
+      `Buka ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 00.00"} • ` + (CFG.metodeBayarInfo || "");
     document.title = `${CFG.namaUtama} - ${CFG.subJudul} | Menu Gelembung QR`;
     renderBrandLogoUI();
 
@@ -1959,7 +1959,7 @@
     ctx.fillText(`Terima kasih telah memesan di ${CFG.namaUtama} (${CFG.subJudul})`, W / 2, curY);
     curY += 22;
     ctx.font = "600 13.5px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
-    ctx.fillText(`Jam Buka: ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00"}`, W / 2, curY);
+    ctx.fillText(`Jam Buka: ${CFG.teksJamBuka || "Senin – Sabtu • 17.30 – 00.00"}`, W / 2, curY);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));

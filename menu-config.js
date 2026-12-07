@@ -24,7 +24,7 @@ window.WARUNG_CONFIG = {
   "hariBuka": "1,2,3,4,5,6",
   "jamBuka": "17:30",
   "jamTutup": "00:00",
-  "teksJamBuka": "Senin – Sabtu • 17.30 – 12.00",
+  "teksJamBuka": "Senin – Sabtu • 17.30 – 00.00",
   "pesanLibur": "Mohon maaf Bone Kopi hari ini libur.",
   "pesanBayarKasir": "Pesanan baru akan dibuatkan setelah Anda menunjukkan nomor nota & membayar langsung di Kasir.",
   "metodeBayarInfo": "Menerima Tunai (Cash) & QRIS di Meja Kasir",

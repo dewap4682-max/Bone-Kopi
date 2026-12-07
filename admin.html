@@ -722,7 +722,7 @@
             </div>
             <div style="grid-column: 1 / -1;">
               <label class="field-lbl">Teks Label Jadwal di Header Menu</label>
-              <input type="text" id="cfgTeksJamBuka" placeholder="Senin – Sabtu • 17.30 – 12.00" />
+              <input type="text" id="cfgTeksJamBuka" placeholder="Senin – Sabtu • 17.30 – 00.00" />
             </div>
             <div style="grid-column: 1 / -1;">
               <label class="field-lbl">Teks Pengumuman Saat Libur</label>
@@ -1953,7 +1953,7 @@
 
         document.getElementById("cfgJamBuka").value = normalizeSheetTimeStr(workingCfg.jamBuka, "17:30");
         document.getElementById("cfgJamTutup").value = normalizeSheetTimeStr(workingCfg.jamTutup, "00:00");
-        document.getElementById("cfgTeksJamBuka").value = workingCfg.teksJamBuka || "Senin – Sabtu • 17.30 – 12.00";
+        document.getElementById("cfgTeksJamBuka").value = workingCfg.teksJamBuka || "Senin – Sabtu • 17.30 – 00.00";
         document.getElementById("cfgPesanLibur").value = workingCfg.pesanLibur || "Mohon maaf Bone Kopi hari ini libur.";
 
         const isDelivOff =
@@ -1998,7 +1998,7 @@
 
         workingCfg.jamBuka = document.getElementById("cfgJamBuka").value || "17:30";
         workingCfg.jamTutup = document.getElementById("cfgJamTutup").value || "00:00";
-        workingCfg.teksJamBuka = document.getElementById("cfgTeksJamBuka").value.trim() || "Senin – Sabtu • 17.30 – 12.00";
+        workingCfg.teksJamBuka = document.getElementById("cfgTeksJamBuka").value.trim() || "Senin – Sabtu • 17.30 – 00.00";
         workingCfg.pesanLibur = document.getElementById("cfgPesanLibur").value.trim() || "Mohon maaf Bone Kopi hari ini libur.";
 
         workingCfg.aktifDelivery = document.getElementById("cfgAktifDelivery").value === "tidak" ? "tidak" : "ya";
