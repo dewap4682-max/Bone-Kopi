@@ -1954,3 +1954,19 @@ button, .category-bubble, .sub-choice-bubble, .delivery-card {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Baris Lokasi & Kontak Resmi (SEO Lokal) */
+.seo-local-line {
+  margin: 10px auto 2px;
+  padding: 10px 14px;
+  max-width: 520px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  text-align: center;
+  color: var(--muted, #5a6c8c);
+  background: rgba(230, 238, 248, 0.65);
+  border: 1px dashed var(--blue-line, #9bb5d6);
+  border-radius: 12px;
+}
+.seo-local-line a { color: var(--navy-mid, #1e4d8c); font-weight: 700; text-decoration: none; }
+.seo-local-line a:hover { text-decoration: underline; }

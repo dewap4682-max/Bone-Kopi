@@ -1,0 +1,7 @@
+# BONE KOPI Pojok Biru — robots.txt
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /qr-meja.html
+
+Sitemap: https://dewap4682-max.github.io/Bone-Kopi/sitemap.xml
